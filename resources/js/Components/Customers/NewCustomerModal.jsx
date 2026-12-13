@@ -4,7 +4,7 @@ import InputError from '@/Components/InputError';
 
 const field = 'w-full rounded-xl border border-gray-300 px-3 py-2 text-base focus:border-indigo-500 focus:ring-indigo-500';
 
-export default function NewCustomerModal({ show, onClose, tripId, categories, onCreated }) {
+export default function NewCustomerModal({ show, onClose, tripId, categories, products = [], onCreated }) {
     const { data, setData, post, processing, errors, reset, clearErrors } = useForm({
         name: '',
         identification: '',
@@ -12,6 +12,14 @@ export default function NewCustomerModal({ show, onClose, tripId, categories, on
         address: '',
         customer_category_id: '',
     });
+
+    // Mismo criterio que la venta: precio de la categoría y, si no tiene, el precio base
+    const pricesFor = (categoryId) =>
+        products.map((product) => {
+            const special = product.customer_categories?.find((c) => c.id === categoryId);
+            return { id: product.id, name: product.name, price: Number(special?.pivot.price ?? product.price).toFixed(2) };
+        });
+    const selectedPrices = data.customer_category_id ? pricesFor(Number(data.customer_category_id)) : [];
 
     const close = () => {
         reset();
@@ -68,9 +76,21 @@ export default function NewCustomerModal({ show, onClose, tripId, categories, on
                     >
                         <option value="">Elige una categoría</option>
                         {categories.map((category) => (
-                            <option key={category.id} value={category.id}>{category.name}</option>
+                            <option key={category.id} value={category.id}>
+                                {category.name} — {pricesFor(category.id).map((p) => `${p.name} $${p.price}`).join(' · ')}
+                            </option>
                         ))}
                     </select>
+                    {selectedPrices.length > 0 && (
+                        <ul className="mt-2 space-y-1 rounded-xl bg-indigo-50 px-3 py-2 text-sm">
+                            {selectedPrices.map((p) => (
+                                <li key={p.id} className="flex justify-between gap-3">
+                                    <span className="text-gray-600">{p.name}</span>
+                                    <span className="font-bold text-indigo-700">${p.price}</span>
+                                </li>
+                            ))}
+                        </ul>
+                    )}
                     <InputError message={errors.customer_category_id} className="mt-1" />
                 </div>
 

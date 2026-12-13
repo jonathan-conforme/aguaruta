@@ -624,6 +624,7 @@ export default function CreateSale({ trip, customers, categories = [] }) {
                         onClose={() => setShowNewCustomer(false)}
                         tripId={trip.id}
                         categories={categories}
+                        products={trip.products}
                         onCreated={selectCustomer}
                     />
                 </div>

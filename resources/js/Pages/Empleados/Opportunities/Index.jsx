@@ -7,6 +7,8 @@ import { STATUS } from './shared';
 export default function Opportunities({ customers, routes, selectedRoute, activeTripId }) {
     const [filter, setFilter] = useState('visitar');
     const [search, setSearch] = useState('');
+    // Se dibujan de a pocos para que el celular no se trabe con cientos de clientes
+    const [limit, setLimit] = useState(30);
 
     const inFilter = (customer, key) => {
         if (key === 'visitar') return ['reposicion', 'proximo'].includes(customer.status);
@@ -64,7 +66,7 @@ export default function Opportunities({ customers, routes, selectedRoute, active
                 placeholder="Buscar por nombre, cédula o dirección"
                 className="w-full rounded-xl border border-gray-300 px-3 py-2 text-base"
                 value={search}
-                onChange={(e) => setSearch(e.target.value)}
+                onChange={(e) => { setSearch(e.target.value); setLimit(30); }}
                     />
 
                     <div className="flex flex-wrap gap-2">
@@ -72,7 +74,7 @@ export default function Opportunities({ customers, routes, selectedRoute, active
                     <button
                         key={key}
                         type="button"
-                        onClick={() => { setFilter(key); setSearch(''); }}
+                        onClick={() => { setFilter(key); setSearch(''); setLimit(30); }}
                         className={`rounded-full border px-3 py-1.5 text-xs font-bold ${
                             filter === key && !term ? 'border-indigo-600 bg-indigo-600 text-white' : 'border-gray-200 bg-white text-gray-600'
                         }`}
@@ -87,10 +89,16 @@ export default function Opportunities({ customers, routes, selectedRoute, active
                 )}
 
                 <div className="grid gap-3 lg:grid-cols-2">
-                    {visible.map((customer) => (
+                    {visible.slice(0, limit).map((customer) => (
                         <CustomerCard key={customer.id} customer={customer} activeTripId={activeTripId} />
                     ))}
                 </div>
+
+                {visible.length > limit && (
+                    <button type="button" onClick={() => setLimit(limit + 30)} className="w-full rounded-xl border border-indigo-200 bg-white py-3 text-sm font-bold text-indigo-700">
+                        Ver más ({visible.length - limit} restantes)
+                    </button>
+                )}
             </div>
         </AuthenticatedLayout>
     );

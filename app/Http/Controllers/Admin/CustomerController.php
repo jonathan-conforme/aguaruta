@@ -99,7 +99,8 @@ class CustomerController extends Controller
                 'nullable',
                 'string',
                 'max:20',
-                new ValidarRucEcuador,
+                // Solo al cambiarla: las cédulas registradas en ruta no exigen módulo 10.
+                Rule::when($request->input('identification') !== $customer->identification, [new ValidarRucEcuador]),
                 Rule::unique('customers', 'identification')
                     ->where('company_id', $companyId)
                     ->ignore($customer->id) // <-- Ignora el cliente actual al actualizar

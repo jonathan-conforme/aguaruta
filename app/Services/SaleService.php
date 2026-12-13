@@ -55,7 +55,7 @@ class SaleService
                 'name',
                 'customer_category_id',
                 'bottle_debt'
-            ])->find($data['customer_id']);
+            ])->findOrFail($data['customer_id']); // Acotado a la empresa del usuario
 
             /*
              |--------------------------------------------------------------------------
@@ -86,8 +86,19 @@ class SaleService
              |--------------------------------------------------------------------------
              | CÁLCULO DE MONTOS, SALDOS Y ESTADO
              |--------------------------------------------------------------------------
+             | Precio y total se calculan aquí; los enviados por el navegador se ignoran.
              */
-            $total = (float) $data['total'];
+            $prices = $tripProducts->map(function ($product) use ($customer) {
+                $categoryPrice = $product->customerCategories
+                    ->firstWhere('id', $customer->customer_category_id);
+
+                return (float) ($categoryPrice?->pivot->price ?? $product->price);
+            });
+
+            $total = round(collect($data['products'])->sum(
+                fn ($item) => $item['quantity'] > 0 ? $item['quantity'] * $prices[$item['product_id']] : 0
+            ), 2);
+
             $paymentMethod = $data['payment_method']; // 'cash', 'transfer', 'credit'
 
             if (in_array($paymentMethod, ['cash', 'transfer'])) {
@@ -171,20 +182,7 @@ foreach ($data['products'] as $item) {
         continue;
     }
 
-    $price = $item['price'];
-
-    if (
-        $customer &&
-        $customer->customer_category_id &&
-        $tripProduct->customerCategories->isNotEmpty()
-    ) {
-        $categoryPrice = $tripProduct->customerCategories
-            ->firstWhere('id', $customer->customer_category_id);
-
-        if ($categoryPrice) {
-            $price = $categoryPrice->pivot->price;
-        }
-    }
+    $price = $prices[$item['product_id']];
 
     // 1. Guardar el detalle de la venta asignando los envases devueltos del producto específico
     SaleDetail::create([

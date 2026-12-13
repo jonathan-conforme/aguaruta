@@ -1,6 +1,6 @@
 import React from 'react';
 import { useState } from 'react';
-import { Head, useForm, router } from '@inertiajs/react';
+import { Head, Link, useForm, router } from '@inertiajs/react';
 import Modal from '@/Components/Modal';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import {
@@ -24,6 +24,7 @@ export default function PosIndex({ auth, trips = [] }) {
     const [selectedTrip, setSelectedTrip] = useState(null);
 
     const { post, processing } = useForm();
+    const hasOpenTrip = trips.some((trip) => trip.status !== 'completed');
 
     // 1. MOVIDA AQUÍ ADENTRO PARA QUE TENGA ACCESO A LOS ESTADOS
     const completeTrip = () => {
@@ -58,6 +59,15 @@ const handleActivateRoute = (tripId) => {
             <Head title="Mi Ruta" />
 
             <div className="p-4 sm:p-6 max-w-md mx-auto space-y-4">
+
+                {!hasOpenTrip && (
+                    <Link
+                        href={route('repartidor.trips.create')}
+                        className="block w-full rounded-xl bg-indigo-600 py-3.5 text-center text-sm font-bold text-white shadow-sm hover:bg-indigo-700"
+                    >
+                        + Crear mi viaje
+                    </Link>
+                )}
 
                 {trips.length === 0 ? (
                     <div className="text-center py-10 bg-white rounded-xl shadow-sm border border-gray-100">

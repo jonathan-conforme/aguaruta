@@ -11,6 +11,8 @@ use App\Http\Controllers\Admin\CustomerCategoryController;
 use App\Http\Controllers\Admin\DeliveryRouteController;
 use App\Http\Controllers\SuperAdmin\CompanyController;
 use App\Http\Controllers\Empleados\DeliveryController;
+use App\Http\Controllers\Empleados\CustomerController as EmpleadoCustomerController;
+use App\Http\Controllers\Empleados\TripController as EmpleadoTripController;
 use App\Http\Controllers\Empleados\ShiftsController;
 use App\Http\Controllers\Admin\EmployeeController;
 use App\Http\Controllers\Admin\ProductsController;
@@ -152,6 +154,11 @@ Route::middleware(['auth', 'verified', 'role:empleado', 'check.company'])
    Route::get('/dashboard', [EmpleadosDashboardController::class, 'index'])->name('dashboard');
     // 1. Gestión de su ruta/viaje del día (Usando DeliveryController)
     Route::get('/trips', [DeliveryController::class, 'index'])->name('trips.index');
+    // El repartidor crea su propio viaje
+    Route::get('/trips/create', [EmpleadoTripController::class, 'create'])->name('trips.create');
+    Route::post('/trips', [EmpleadoTripController::class, 'store'])->name('trips.store');
+    // Alta de clientes desde el viaje activo
+    Route::post('/trips/{trip}/customers', [EmpleadoCustomerController::class, 'store'])->name('trips.customers.store');
     Route::post('/trips/{trip}/start', [DeliveryController::class, 'start'])->name('trips.start');
     Route::post('/trips/{trip}/complete', [DeliveryController::class, 'complete'])->name('trips.complete');
 

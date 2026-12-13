@@ -6,6 +6,7 @@ use App\Http\Requests\Empleado\StoreSaleRequest;
 use App\Http\Controllers\Controller;
 use App\Services\SaleService;
 use Illuminate\Http\Request;
+use App\Models\CustomerCategory;
 use App\Models\Customer;
 use Carbon\Carbon;
 use App\Models\Shift;
@@ -83,12 +84,9 @@ class SaleController extends Controller
 {
     $user = auth()->user();
 
-    if (
-        $trip->status !== 'active' ||
-        ($trip->seller_id !== $user->id && $trip->driver_id !== $user->id)
-    ) {
+    if (! $trip->isActive() || ! $trip->isOperatedBy($user)) {
         return redirect()
-            ->route('employee.trips.index')
+            ->route('repartidor.trips.index')
             ->with('error', 'Debes iniciar el viaje antes de vender.');
     }
 
@@ -113,6 +111,7 @@ class SaleController extends Controller
     return Inertia::render('Empleados/Pos/Create', [
         'trip' => $trip,
         'customers' => $customers,
+        'categories' => CustomerCategory::where('is_active', true)->orderBy('name')->get(['id', 'name']),
         'shift' => $shift,
         'hasOpenShift' => $shift ? true : false,
     ]);
@@ -124,6 +123,14 @@ class SaleController extends Controller
 
     public function store(StoreSaleRequest $request)
     {
+        // Se comprueba fuera del try para que el 403 no se convierta en un mensaje genérico.
+        $trip = Trip::findOrFail($request->validated()['trip_id']);
+        abort_unless($trip->isOperatedBy(auth()->user()), 403, 'No participas en este viaje.');
+
+        if (! $trip->isActive()) {
+            return back()->with('error', 'El viaje no está activo.');
+        }
+
         try {
             $validated = $request->validated();
 

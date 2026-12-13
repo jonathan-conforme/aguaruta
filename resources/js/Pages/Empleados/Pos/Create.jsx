@@ -1,12 +1,14 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useForm, Head, usePage, router } from '@inertiajs/react';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
+import NewCustomerModal from '@/Components/Customers/NewCustomerModal';
 
-export default function CreateSale({ trip, customers }) {
+export default function CreateSale({ trip, customers, categories = [] }) {
     const { flash } = usePage().props;
 
     // 1. ESTADO PARA EL MODAL
     const [showModal, setShowModal] = useState(false);
+    const [showNewCustomer, setShowNewCustomer] = useState(false);
 
     // 2. ESTADOS PARA EL BUSCADOR DE CLIENTES
     const [searchCustomer, setSearchCustomer] = useState('');
@@ -55,6 +57,26 @@ export default function CreateSale({ trip, customers }) {
         document.addEventListener("mousedown", handleClickOutside);
         return () => document.removeEventListener("mousedown", handleClickOutside);
     }, []);
+
+    // Selecciona el cliente y aplica los precios de su categoría
+    const selectCustomer = (customer) => {
+        setSearchCustomer([customer.name, customer.identification].filter(Boolean).join(' - '));
+        setIsDropdownOpen(false);
+
+        setData((prev) => {
+            const products = prev.products.map((prod) => {
+                const tripProduct = trip.products.find((p) => p.id === prod.product_id);
+                const categoryPrice = tripProduct.customer_categories?.find(
+                    (c) => c.id === customer.customer_category_id
+                );
+
+                return { ...prod, price: categoryPrice ? categoryPrice.pivot.price : tripProduct.price };
+            });
+            const total = products.reduce((sum, item) => sum + item.quantity * item.price, 0);
+
+            return { ...prev, customer_id: customer.id, products, total };
+        });
+    };
 
     const handleQuantityChange = (index, increment) => {
         const newProducts = [...data.products];
@@ -249,40 +271,11 @@ export default function CreateSale({ trip, customers }) {
                                                         <li
                                                             key={customer.id}
                                                             className="px-4 py-2.5 hover:bg-indigo-50/60 cursor-pointer transition-colors"
-                                                            onClick={() => {
-                                                                setData('customer_id', customer.id);
-                                                                setSearchCustomer(`${customer.name} - ${customer.identification}`);
-                                                                setIsDropdownOpen(false);
-
-                                                                // ACTUALIZAR PRECIOS SEGÚN CATEGORÍA
-                                                                const updatedProducts = data.products.map(prod => {
-                                                                    const tripProduct = trip.products.find(p => p.id === prod.product_id);
-                                                                    let newPrice = tripProduct.price;
-
-                                                                    if (tripProduct.customer_categories && customer.customer_category_id) {
-                                                                        const categoryPrice = tripProduct.customer_categories.find(
-                                                                            c => c.id === customer.customer_category_id
-                                                                        );
-                                                                        if (categoryPrice) {
-                                                                            newPrice = categoryPrice.pivot.price;
-                                                                        }
-                                                                    }
-
-                                                                    return { ...prod, price: newPrice };
-                                                                });
-
-                                                                const newTotal = updatedProducts.reduce((sum, item) => sum + (item.quantity * item.price), 0);
-
-                                                                setData(prev => ({
-                                                                    ...prev,
-                                                                    products: updatedProducts,
-                                                                    total: newTotal
-                                                                }));
-                                                            }}
+                                                            onClick={() => selectCustomer(customer)}
                                                         >
                                                             <span className="block text-sm font-semibold text-gray-800">{customer.name}</span>
                                                             <span className="block text-xs text-gray-400 mt-0.5">
-                                                                C.I / RUC: {customer.identification}
+                                                                C.I / RUC: {customer.identification || 'Sin identificación'}
                                                             </span>
                                                         </li>
                                                     ))
@@ -299,6 +292,14 @@ export default function CreateSale({ trip, customers }) {
                                         </svg>
                                         Selecciona un cliente para registrar la venta.
                                     </p>
+
+                                    <button
+                                        type="button"
+                                        onClick={() => setShowNewCustomer(true)}
+                                        className="mt-3 w-full rounded-xl border border-dashed border-indigo-300 py-3 text-sm font-bold text-indigo-600 hover:bg-indigo-50"
+                                    >
+                                        + Nuevo cliente
+                                    </button>
 
                                     {data.customer_id && (() => {
                                         const selectedCustomer = customers.find(c => c.id === data.customer_id);
@@ -617,6 +618,14 @@ export default function CreateSale({ trip, customers }) {
                             </div>
                         </div>
                     </form>
+
+                    <NewCustomerModal
+                        show={showNewCustomer}
+                        onClose={() => setShowNewCustomer(false)}
+                        tripId={trip.id}
+                        categories={categories}
+                        onCreated={selectCustomer}
+                    />
                 </div>
             </div>
         </AuthenticatedLayout>

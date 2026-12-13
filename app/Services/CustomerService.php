@@ -24,9 +24,9 @@ class CustomerService
     public function createCustomer(array $data)
     {
         $data['company_id'] = Auth::user()->company_id;
-        $data['name'] = ucwords(strtolower(trim($data['name'])));
+        $data['name'] = mb_convert_case(trim($data['name']), MB_CASE_TITLE, 'UTF-8');
         $data['bottle_debt'] = $data['bottle_debt'] ?? 0;
-        $data['identification'] = $data['identification']
+        $data['identification'] = ! empty($data['identification'])
     ? strtoupper(trim($data['identification']))
     : null;
 
@@ -35,7 +35,7 @@ class CustomerService
 
     public function updateCustomer(Customer $customer, array $data)
 {
-    $data['name'] = ucwords(strtolower(trim($data['name'])));
+    $data['name'] = mb_convert_case(trim($data['name']), MB_CASE_TITLE, 'UTF-8');
     $data['bottle_debt'] = $data['bottle_debt'] ?? 0;
 
     $customer->update($data);

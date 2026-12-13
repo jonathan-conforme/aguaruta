@@ -19,7 +19,7 @@ class StoreSaleRequest extends FormRequest
             'returned_bottles' => 'nullable|integer|min:0',
             'total' => 'required|numeric|min:0',
             'products' => 'required|array|min:1',
-            'products.*.product_id' => 'required|exists:products,id',
+            'products.*.product_id' => 'required|distinct|exists:products,id',
             'products.*.quantity' => 'required|integer|min:0',
             'products.*.price' => 'required|numeric|min:0',
             'products.*.returned_bottles' => 'nullable|integer|min:0',

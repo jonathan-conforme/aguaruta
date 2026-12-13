@@ -63,6 +63,12 @@ class Trip extends Model
         return $this->belongsTo(DeliveryRoute::class, 'delivery_route_id');
     }
 
+    /** Solo el vendedor y el conductor operan el viaje. */
+    public function isOperatedBy(User $user): bool
+    {
+        return (int) $this->seller_id === $user->id || (int) $this->driver_id === $user->id;
+    }
+
     public function isActive()
     {
         return $this->status === 'active';

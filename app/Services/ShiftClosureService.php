@@ -97,13 +97,15 @@ class ShiftClosureService
                 $productoBodega = $detalle->product;
 
                 if ($productoBodega) {
-                    $productoBodega->increment('current_stock', $sobranteQueRegresa);
+                    // El viaje se cuenta en paquetes y la bodega en unidades.
+                    $unidades = $sobranteQueRegresa * max(1, (int) $productoBodega->units_per_package);
+                    $productoBodega->increment('current_stock', $unidades);
 
                     InventoryMovement::create([
                         'company_id' => $productoBodega->company_id,
                         'product_id' => $productoBodega->id,
                         'type' => 'in',
-                        'quantity' => $sobranteQueRegresa,
+                        'quantity' => $unidades,
                         'description' => "Devolución de envaces llenos de agua al almacén. Turno ID: {$shift->id}",
                     ]);
                 }

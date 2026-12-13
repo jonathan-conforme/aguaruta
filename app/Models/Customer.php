@@ -17,12 +17,24 @@ class Customer extends Model
         'phone',
         'address',
         'bottle_debt',
-        'identification'
+        'identification',
+        'created_by',
+        'registered_trip_id',
     ];
 
     public function category()
     {
         return $this->belongsTo(CustomerCategory::class, 'customer_category_id');
+    }
+
+    public function creator()
+    {
+        return $this->belongsTo(User::class, 'created_by');
+    }
+
+    public function registeredTrip()
+    {
+        return $this->belongsTo(Trip::class, 'registered_trip_id');
     }
 
     public function deliveryRoute()

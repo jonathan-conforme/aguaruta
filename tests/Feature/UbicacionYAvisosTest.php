@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\{Company, Customer, CustomerCategory, DeliveryRoute, Product, Sale, SaleDetail, Shift, Trip, User};
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Inertia\Testing\AssertableInertia as Page;
 use Tests\TestCase;
 
 class UbicacionYAvisosTest extends TestCase
@@ -32,18 +33,20 @@ class UbicacionYAvisosTest extends TestCase
         $mine = $this->scenario();
         $other = $this->scenario();
 
-        $this->artisan('reposicion:notificar')->assertSuccessful();
-        $this->artisan('reposicion:notificar')->assertSuccessful();
+        $visit = fn ($s) => $this->actingAs($s->user)->get(route('repartidor.opportunities.index'))->assertOk();
 
-        foreach ([$mine, $other] as $s) {
-            $this->assertCount(1, $s->user->notifications);
-            $data = $s->user->notifications->first()->data;
-            $this->assertStringContainsString($s->customer->name, $data['message']);
-            $this->assertSame($s->customer->company_id, $data['company_id']);
-        }
+        // El aviso sale al abrir la app, ya en la primera página
+        $visit($mine)->assertInertia(fn (Page $page) => $page->has('auth.user.unread_notifications', 1));
+        $visit($mine);
+        $this->assertCount(1, $mine->user->notifications()->get());
+        $this->assertCount(0, $other->user->notifications()->get());
+
+        $data = $mine->user->notifications()->first()->data;
+        $this->assertStringContainsString($mine->customer->name, $data['message']);
+        $this->assertStringNotContainsString($other->customer->name, $data['message']);
 
         $this->travel(1)->days();
-        $this->artisan('reposicion:notificar');
+        $visit(($mine->fresh)());
         $this->assertCount(2, $mine->user->notifications()->get());
         $this->assertCount(1, $mine->user->unreadNotifications()->get());
     }
@@ -66,6 +69,8 @@ class UbicacionYAvisosTest extends TestCase
             SaleDetail::create(['company_id' => $company->id, 'sale_id' => $sale->id, 'product_id' => $product->id, 'quantity' => 2, 'unit_price' => 3, 'subtotal' => 6]);
         }
 
-        return (object) compact('user', 'customer');
+        $fresh = fn () => (object) ['user' => $user->fresh(), 'customer' => $customer];
+
+        return (object) compact('user', 'customer', 'fresh');
     }
 }

@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Services\PurchaseReminderService;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -34,6 +35,11 @@ class HandleInertiaRequests extends Middleware
         // Cargar relación de empresa únicamente si existe usuario
         if ($user && ! $user->relationLoaded('company')) {
             $user->load('company');
+        }
+
+        // Antes de leer las notificaciones, para que el aviso salga en esta misma página
+        if ($user?->role === 'empleado' && $request->isMethod('get')) {
+            rescue(fn () => app(PurchaseReminderService::class)->remind($user));
         }
 
         return [

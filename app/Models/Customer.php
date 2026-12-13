@@ -20,6 +20,13 @@ class Customer extends Model
         'identification',
         'created_by',
         'registered_trip_id',
+        'latitude',
+        'longitude',
+    ];
+
+    protected $casts = [
+        'latitude' => 'float',
+        'longitude' => 'float',
     ];
 
     public function category()

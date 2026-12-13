@@ -1,6 +1,7 @@
 import { useForm } from '@inertiajs/react';
 import Modal from '@/Components/Modal';
 import InputError from '@/Components/InputError';
+import LocationPicker from '@/Components/Customers/LocationPicker';
 
 const field = 'w-full rounded-xl border border-gray-300 px-3 py-2 text-base focus:border-indigo-500 focus:ring-indigo-500';
 
@@ -10,6 +11,8 @@ export default function NewCustomerModal({ show, onClose, tripId, categories, pr
         identification: '',
         phone: '',
         address: '',
+        latitude: null,
+        longitude: null,
         customer_category_id: '',
     });
 
@@ -63,7 +66,13 @@ export default function NewCustomerModal({ show, onClose, tripId, categories, pr
                 {input('name', 'Nombre', { required: true, autoComplete: 'off' })}
                 {input('identification', 'Cédula o RUC (opcional)', { inputMode: 'numeric', maxLength: 13 })}
                 {input('phone', 'Teléfono', { type: 'tel', maxLength: 20 })}
-                {input('address', 'Dirección', { maxLength: 255 })}
+                {input('address', 'Referencia o dirección', { maxLength: 255 })}
+                <LocationPicker
+                    latitude={data.latitude}
+                    longitude={data.longitude}
+                    onChange={(latitude, longitude) => setData((prev) => ({ ...prev, latitude, longitude }))}
+                    error={errors.latitude || errors.longitude}
+                />
 
                 <div>
                     <label htmlFor="new-category" className="mb-1 block text-xs font-bold text-gray-700">Categoría de precio</label>

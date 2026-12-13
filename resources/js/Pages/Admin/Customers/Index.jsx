@@ -1,3 +1,4 @@
+import LocationPicker from '@/Components/Customers/LocationPicker';
 import React, { useState, useEffect, useRef } from 'react';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { Head, useForm, router } from '@inertiajs/react';
@@ -49,6 +50,8 @@ export default function Index({ customers, categories, routes, stats, filters })
         customer_category_id: '',
         phone: '',
         address: '',
+        latitude: null,
+        longitude: null,
         bottle_debt: 0,
         delivery_route_id: '',
     });
@@ -87,6 +90,8 @@ export default function Index({ customers, categories, routes, stats, filters })
                 customer_category_id: String(customer.customer_category_id),
                 phone: customer.phone || '',
                 address: customer.address || '',
+                latitude: customer.latitude ?? null,
+                longitude: customer.longitude ?? null,
                 bottle_debt: customer.bottle_debt || 0,
                 delivery_route_id: String(customer.delivery_route_id),
             });
@@ -502,6 +507,13 @@ export default function Index({ customers, categories, routes, stats, filters })
                             value={data.address}
                             onChange={(e) => setData('address', e.target.value)}
                             color="indigo"
+                        />
+
+                        <LocationPicker
+                            latitude={data.latitude}
+                            longitude={data.longitude}
+                            onChange={(latitude, longitude) => setData((prev) => ({ ...prev, latitude, longitude }))}
+                            error={errors.latitude || errors.longitude}
                         />
 
                         <Input

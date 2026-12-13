@@ -24,4 +24,10 @@ return [
     // El margen es un porcentaje del intervalo promedio, con un mínimo en días.
     'grace_ratio' => 0.25,
     'grace_min_days' => 2,
+
+    // Campana del repartidor: avisar desde estos días antes de la fecha estimada.
+    'notify_days_before' => 1,
+
+    // Se avisa a quienes operaron un viaje en la ruta durante estos días.
+    'notify_recent_trip_days' => 30,
 ];

@@ -10,6 +10,7 @@ use App\Models\Trip;
 use App\Services\CustomerService;
 use App\Services\PlanService;
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -19,6 +20,21 @@ class CustomerController extends Controller
         private CustomerService $customerService,
         private PlanService $planService
     ) {}
+
+    /**
+     * Guarda la ubicación GPS de un cliente ya registrado (p. ej. estando en su puerta).
+     */
+    public function updateLocation(Request $request, Customer $customer)
+    {
+        abort_unless($customer->company_id === $request->user()->company_id, 404);
+
+        $customer->update($request->validate([
+            'latitude' => 'required|numeric|between:-90,90',
+            'longitude' => 'required|numeric|between:-180,180',
+        ]));
+
+        return back()->with('success', "Ubicación de {$customer->name} guardada.");
+    }
 
     /**
      * Registra un cliente desde un viaje activo. Queda disponible para vender de inmediato.

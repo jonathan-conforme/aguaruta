@@ -7,6 +7,9 @@ use Illuminate\Support\Facades\Schedule;
 Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');
+// Avisos de clientes por visitar en la campana del repartidor
+Schedule::command('reposicion:notificar')->dailyAt('06:00')->timezone('America/Guayaquil');
+
 // Ejecutar el respaldo de la base de datos todos los días a las 02:00 AM
 
 // 1. Limpia archivos viejos primero (01:30 AM)

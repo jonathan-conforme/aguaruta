@@ -269,6 +269,7 @@ export default function AuthenticatedLayout({ header, children }) {
         LockClosedIcon,
         ArrowsRightLeftIcon,
         BanknotesIcon,
+        MapPinIcon,
     };
 
     // MENÚ ESCRITORIO

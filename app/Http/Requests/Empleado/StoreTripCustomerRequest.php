@@ -38,6 +38,8 @@ class StoreTripCustomerRequest extends FormRequest
             ],
             'phone' => 'nullable|string|max:20',
             'address' => 'nullable|string|max:255',
+            'latitude' => 'nullable|required_with:longitude|numeric|between:-90,90',
+            'longitude' => 'nullable|required_with:latitude|numeric|between:-180,180',
             'customer_category_id' => [
                 'required',
                 Rule::exists('customer_categories', 'id')

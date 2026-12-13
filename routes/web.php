@@ -160,6 +160,7 @@ Route::middleware(['auth', 'verified', 'role:empleado', 'check.company'])
     Route::post('/trips', [EmpleadoTripController::class, 'store'])->name('trips.store');
     // Clientes habituales y próximas compras
     Route::get('/opportunities', [OpportunityController::class, 'index'])->name('opportunities.index');
+    Route::patch('/customers/{customer}/location', [\App\Http\Controllers\Empleados\CustomerController::class, 'updateLocation'])->name('customers.location');
     // Alta de clientes desde el viaje activo
     Route::post('/trips/{trip}/customers', [EmpleadoCustomerController::class, 'store'])->name('trips.customers.store');
     Route::post('/trips/{trip}/start', [DeliveryController::class, 'start'])->name('trips.start');

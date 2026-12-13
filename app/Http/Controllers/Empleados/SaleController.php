@@ -111,6 +111,8 @@ class SaleController extends Controller
     return Inertia::render('Empleados/Pos/Create', [
         'trip' => $trip,
         'customers' => $customers,
+        // Cliente elegido en "Clientes por visitar"; solo si es de la empresa
+        'preselectedCustomerId' => $customers->firstWhere('id', (int) request('customer'))?->id,
         'categories' => CustomerCategory::where('is_active', true)->orderBy('name')->get(['id', 'name']),
         'shift' => $shift,
         'hasOpenShift' => $shift ? true : false,

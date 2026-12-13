@@ -60,6 +60,13 @@ const handleActivateRoute = (tripId) => {
 
             <div className="p-4 sm:p-6 max-w-md mx-auto space-y-4">
 
+                <Link
+                    href={route('repartidor.opportunities.index')}
+                    className="block w-full rounded-xl border border-indigo-200 bg-white py-3 text-center text-sm font-bold text-indigo-700"
+                >
+                    Clientes por visitar
+                </Link>
+
                 {!hasOpenTrip && (
                     <Link
                         href={route('repartidor.trips.create')}

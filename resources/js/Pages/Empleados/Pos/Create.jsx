@@ -3,7 +3,7 @@ import { useForm, Head, usePage, router } from '@inertiajs/react';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import NewCustomerModal from '@/Components/Customers/NewCustomerModal';
 
-export default function CreateSale({ trip, customers, categories = [] }) {
+export default function CreateSale({ trip, customers, categories = [], preselectedCustomerId = null }) {
     const { flash } = usePage().props;
 
     // 1. ESTADO PARA EL MODAL
@@ -77,6 +77,11 @@ export default function CreateSale({ trip, customers, categories = [] }) {
             return { ...prev, customer_id: customer.id, products, total };
         });
     };
+
+    useEffect(() => {
+        const customer = customers.find((c) => c.id === preselectedCustomerId);
+        if (customer) selectCustomer(customer);
+    }, [preselectedCustomerId]);
 
     const handleQuantityChange = (index, increment) => {
         const newProducts = [...data.products];

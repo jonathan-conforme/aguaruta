@@ -11,6 +11,7 @@ use App\Http\Controllers\Admin\CustomerCategoryController;
 use App\Http\Controllers\Admin\DeliveryRouteController;
 use App\Http\Controllers\SuperAdmin\CompanyController;
 use App\Http\Controllers\Empleados\DeliveryController;
+use App\Http\Controllers\Empleados\OpportunityController;
 use App\Http\Controllers\Empleados\CustomerController as EmpleadoCustomerController;
 use App\Http\Controllers\Empleados\TripController as EmpleadoTripController;
 use App\Http\Controllers\Empleados\ShiftsController;
@@ -157,6 +158,8 @@ Route::middleware(['auth', 'verified', 'role:empleado', 'check.company'])
     // El repartidor crea su propio viaje
     Route::get('/trips/create', [EmpleadoTripController::class, 'create'])->name('trips.create');
     Route::post('/trips', [EmpleadoTripController::class, 'store'])->name('trips.store');
+    // Clientes habituales y próximas compras
+    Route::get('/opportunities', [OpportunityController::class, 'index'])->name('opportunities.index');
     // Alta de clientes desde el viaje activo
     Route::post('/trips/{trip}/customers', [EmpleadoCustomerController::class, 'store'])->name('trips.customers.store');
     Route::post('/trips/{trip}/start', [DeliveryController::class, 'start'])->name('trips.start');

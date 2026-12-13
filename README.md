@@ -9,7 +9,7 @@ Sistema web multiempresa para purificadoras y repartidoras de agua en Ecuador. C
 - Crear su viaje del día, iniciarlo y completarlo.
 - Punto de venta en ruta, con precios por categoría de cliente y control de envases.
 - Registrar clientes durante la venta, con su ubicación GPS.
-- **Clientes por visitar:** estimación de la próxima compra, mapa de visitas por día o semana, llamada, WhatsApp y cómo llegar.
+- **Clientes por visitar:** estimación de la próxima compra, ubicación en el mapa, llamada, WhatsApp y cómo llegar.
 - Avisos en la campana de la app sobre clientes que podrían necesitar reposición.
 - Gastos de viaje, cuentas por cobrar y cierre de caja.
 
@@ -34,7 +34,7 @@ Sistema web multiempresa para purificadoras y repartidoras de agua en Ecuador. C
 | Backend | PHP 8.2+, Laravel 12, Sanctum |
 | Frontend | React 18, Inertia 2, Tailwind CSS 3, Material Tailwind |
 | Compilación | Vite 6, PWA instalable |
-| Mapas | Leaflet con OpenStreetMap (sin clave de API) |
+| Mapas | OpenStreetMap incrustado y enlaces a Google Maps (sin clave de API) |
 | Otros | DomPDF, Spatie Backup, notificaciones de respaldo por Telegram |
 
 ## Requisitos

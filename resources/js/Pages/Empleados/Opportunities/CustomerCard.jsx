@@ -27,7 +27,12 @@ function Action({ href, icon: Icon, label, color, external }) {
     );
 }
 
-export default function CustomerCard({ customer, activeTripId, number, highlighted }) {
+// Mapa incrustado de OpenStreetMap: no necesita librerías ni clave
+const mapUrl = ({ latitude, longitude }) =>
+    `https://www.openstreetmap.org/export/embed.html?bbox=${longitude - 0.003},${latitude - 0.002},${longitude + 0.003},${latitude + 0.002}&layer=mapnik&marker=${latitude},${longitude}`;
+
+export default function CustomerCard({ customer, activeTripId }) {
+    const [showMap, setShowMap] = useState(false);
     const [locating, setLocating] = useState(false);
     const [problem, setProblem] = useState('');
     const status = STATUS[customer.status];
@@ -57,17 +62,14 @@ export default function CustomerCard({ customer, activeTripId, number, highlight
     };
 
     return (
-        <article
-            id={`customer-${customer.id}`}
-            className={`flex flex-col rounded-2xl border bg-white p-4 shadow-sm ${highlighted ? 'border-indigo-500 ring-2 ring-indigo-200' : 'border-gray-100'}`}
-        >
+        <article className="flex flex-col rounded-2xl border border-gray-100 bg-white p-4 shadow-sm">
             <div className="flex items-start gap-3">
                 <span
                     aria-hidden="true"
                     className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-sm font-bold text-white"
                     style={{ backgroundColor: status.color }}
                 >
-                    {number ?? customer.name.charAt(0).toUpperCase()}
+                    {customer.name.charAt(0).toUpperCase()}
                 </span>
                 <div className="min-w-0 flex-1">
                     <h3 className="truncate font-bold text-gray-900">{customer.name}</h3>
@@ -114,6 +116,21 @@ export default function CustomerCard({ customer, activeTripId, number, highlight
                         ))}
                     </ul>
                 </details>
+            )}
+
+            {located && (
+                <div className="mt-2">
+                    <button type="button" aria-expanded={showMap} onClick={() => setShowMap(!showMap)} className="py-1 text-sm font-bold text-indigo-600">
+                        {showMap ? 'Ocultar mapa' : 'Ver en el mapa'}
+                    </button>
+                    {showMap && (
+                        <iframe
+                            title={`Ubicación de ${customer.name}`}
+                            src={mapUrl(customer)}
+                            className="mt-1 h-56 w-full rounded-xl border border-gray-200"
+                        />
+                    )}
+                </div>
             )}
 
             <div className="mt-auto pt-3">

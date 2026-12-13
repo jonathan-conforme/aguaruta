@@ -1,59 +1,122 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# AquaRutaTech
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Sistema web multiempresa para purificadoras y repartidoras de agua en Ecuador. Cada empresa administra sus clientes, rutas, viajes, ventas, inventario y caja desde una misma plataforma, y los repartidores trabajan desde el celular.
 
-## About Laravel
+## Funcionalidades
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+### Repartidor
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+- Crear su viaje del día, iniciarlo y completarlo.
+- Punto de venta en ruta, con precios por categoría de cliente y control de envases.
+- Registrar clientes durante la venta, con su ubicación GPS.
+- **Clientes por visitar:** estimación de la próxima compra, mapa de visitas por día o semana, llamada, WhatsApp y cómo llegar.
+- Avisos en la campana de la app sobre clientes que podrían necesitar reposición.
+- Gastos de viaje, cuentas por cobrar y cierre de caja.
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+### Administrador de la empresa
 
-## Learning Laravel
+- Empleados, clientes, categorías de precio y rutas de entrega.
+- Productos, movimientos de inventario, proveedores y compras.
+- Viajes, ventas, turnos de caja y cuentas por cobrar.
+- Reportes en PDF.
+- La pantalla del SRI está preparada para una fase posterior.
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework. You can also check out [Laravel Learn](https://laravel.com/learn), where you will be guided through building a modern Laravel application.
+### Super administrador
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+- Alta, activación y suscripción de empresas.
+- Categorías de empleados.
+- Planes y límites, definidos en `config/plans.php`.
 
-## Laravel Sponsors
+## Tecnologías
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+| Parte | Herramientas |
+|---|---|
+| Backend | PHP 8.2+, Laravel 12, Sanctum |
+| Frontend | React 18, Inertia 2, Tailwind CSS 3, Material Tailwind |
+| Compilación | Vite 6, PWA instalable |
+| Mapas | Leaflet con OpenStreetMap (sin clave de API) |
+| Otros | DomPDF, Spatie Backup, notificaciones de respaldo por Telegram |
 
-### Premium Partners
+## Requisitos
 
-- **[Vehikl](https://vehikl.com)**
-- **[Tighten Co.](https://tighten.co)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Redberry](https://redberry.international/laravel-development)**
-- **[Active Logic](https://activelogic.com)**
+- PHP 8.2 o superior con la extensión `bcmath`, además de las habituales de Laravel.
+- Composer 2.
+- Node.js 20 o superior y npm.
+- SQLite para desarrollo, o MySQL / MariaDB.
 
-## Contributing
+## Instalación local
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+```bash
+git clone https://github.com/jonathan-conforme/aguaruta.git
+cd aguaruta
+composer install
+cp .env.example .env
+php artisan key:generate
+```
 
-## Code of Conduct
+Agrega en `.env` los datos del super administrador:
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+```dotenv
+APP_NAME=AquaRutaTech
+APP_URL=http://localhost:8000
 
-## Security Vulnerabilities
+SUPER_ADMIN_RUC=
+SUPER_ADMIN_EMAIL=
+SUPER_ADMIN_PASSWORD=
+```
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+Si usas SQLite, crea el archivo `database/database.sqlite`. Luego:
 
-## License
+```bash
+php artisan migrate --seed
+php artisan storage:link
+npm ci
+npm run build
+php artisan serve
+```
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+Para desarrollar con recarga automática, deja `npm run dev` abierto en otra terminal.
+
+Se inicia sesión con **RUC de la empresa, correo y contraseña**. Desde la cuenta de super administrador se crean las empresas.
+
+## Estimación de próxima compra
+
+Se calcula con el promedio de días entre las últimas compras de cada cliente; varias ventas en un mismo día cuentan como una. Con menos de 3 días de compra no se estima. Es una referencia, no una certeza. Los rangos se ajustan en `config/reposicion.php`.
+
+Los avisos de la campana se generan cuando el repartidor abre la app, una vez al día. No requieren cron.
+
+## Ubicación y mapas
+
+El navegador solo permite usar el GPS en `localhost` o con **HTTPS**. Las imágenes del mapa necesitan conexión a internet.
+
+## Pruebas
+
+```bash
+php artisan test
+```
+
+Usan SQLite en memoria. Ejecuta `npm run build` antes, porque las pruebas de pantallas necesitan los archivos compilados.
+
+## Despliegue en producción
+
+- Define `APP_ENV=production` y `APP_DEBUG=false`, y usa HTTPS.
+- Ejecuta `composer install --no-dev --optimize-autoloader` y `php artisan migrate --force`.
+- Compila con `npm run build`. Si el hosting no tiene Node.js, compila en tu equipo y sube `public/build`.
+- Ejecuta `php artisan config:cache`, `route:cache` y `view:cache`.
+- **Opcional:** los respaldos automáticos (`routes/console.php`) sí necesitan el cron de Laravel. Para avisos de respaldo, configura `TELEGRAM_BOT_TOKEN` y `TELEGRAM_CHAT_ID`.
+
+## Estructura principal
+
+```
+app/Http/Controllers/   Admin, Empleados, SuperAdmin, Auth
+app/Services/           Lógica de negocio
+app/Models/             Modelos; CompanyScope separa los datos por empresa
+resources/js/Pages/     Pantallas React
+routes/web.php          Rutas por rol
+tests/Feature/          Pruebas
+```
+
+## Limitaciones conocidas
+
+- No se pueden registrar ventas sin conexión.
+- Los clientes todavía no pueden hacer pedidos desde la app.

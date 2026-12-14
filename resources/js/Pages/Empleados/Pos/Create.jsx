@@ -613,7 +613,7 @@ export default function CreateSale({ trip, customers, categories = [], preselect
                                         !data.customer_id ||
                                         (data.total === 0 && data.products.reduce((acc, p) => acc + (p.returned_bottles || 0), 0) === 0)
                                     }
-                                    className="bg-indigo-600 hover:bg-indigo-500 active:bg-indigo-700 disabled:bg-indigo-950 disabled:text-indigo-800 disabled:border disabled:border-indigo-900/50 disabled:cursor-not-allowed text-white text-xs sm:text-base font-bold py-2.5 sm:py-3 px-4 sm:px-6 rounded-xl transition-all flex items-center gap-2 shadow-lg shadow-indigo-600/30 shrink-0"
+                                    className="bg-indigo-600 hover:bg-indigo-500 active:bg-indigo-700 disabled:bg-indigo-950 disabled:text-white-800 disabled:border disabled:border-indigo-900/50 disabled:cursor-not-allowed text-white text-xs sm:text-base font-bold py-2.5 sm:py-3 px-4 sm:px-6 rounded-xl transition-all flex items-center gap-2 shadow-lg shadow-indigo-600/30 shrink-0"
                                 >
                                     <span>{processing ? 'Procesando...' : 'Registrar cobro'}</span>
                                     <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">

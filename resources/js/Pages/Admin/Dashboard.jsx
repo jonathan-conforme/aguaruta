@@ -463,6 +463,7 @@ export default function AdminDashboard({
 
                 {/* FOOTER */}
                 <div className="text-center pt-4 flex flex-col items-center justify-center gap-0.5">
+                    <span className="font-semibold text-gray-600">v2.2.0 Stable</span>
                     <Typography className="text-[10px] text-slate-400 font-medium tracking-wide">
                         &copy; {new Date().getFullYear()} Aqua<span className="text-blue-500">RutaTech</span>. Todos los derechos reservados.
                     </Typography>

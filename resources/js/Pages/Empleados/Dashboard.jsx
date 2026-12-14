@@ -203,7 +203,7 @@ export default function EmployeeDashboard({ auth, stats }) {
 
                         <div className="pt-2 border-t border-gray-100 flex items-center justify-between text-[11px] text-gray-400">
                             <span>AquaRutaTech Operaciones</span>
-                            <span className="font-semibold text-gray-600">v2.1 Stable</span>
+                            <span className="font-semibold text-gray-600">v2..2.0 Stable</span>
                         </div>
                     </div>
 

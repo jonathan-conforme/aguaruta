@@ -145,7 +145,7 @@ const MENU_CATEGORIES = [
         ]
     },
     // Agregas esta sección al menú
-{
+    {
         title: "Soporte y Ayuda",
         icon: QuestionMarkCircleIcon, // Importar de @heroicons/react/24/outline
         roles: ['admin'],
@@ -163,7 +163,7 @@ const MENU_CATEGORIES = [
     }
 ];
 
-export default function AuthenticatedLayout({ header, children }) {
+export default function AuthenticatedLayout({ header, children, onStartTour }) {
     const page = usePage();
     const { auth, flash } = page.props;
     const user = auth.user;
@@ -293,7 +293,11 @@ export default function AuthenticatedLayout({ header, children }) {
                                 const ItemIcon = item.icon;
                                 const url = getRouteUrl(item.routeName, item.param);
                                 return (
-                                    <Link key={itemIdx} href={url}>
+                                    <Link
+                                        key={itemIdx}
+                                        href={url}
+                                        data-tour={`menu-${item.routeName}`}
+                                    >
                                         <ListItem className={itemClasses(item.pattern || item.routeName)}>
                                             <ItemIcon className="h-4 w-4" /> {item.label}
                                         </ListItem>
@@ -308,14 +312,14 @@ export default function AuthenticatedLayout({ header, children }) {
             <hr className="my-4 border-gray-200" />
 
             <div className="space-y-1">
-                <Link href={route('profile.edit')} className="w-full">
+                <Link href={route('profile.edit')} className="w-full" data-tour="menu-profile.edit">
                     <ListItem className={`p-3 rounded-lg ${isActive('profile.*') ? 'bg-indigo-50 text-indigo-700 font-semibold' : 'text-gray-700 hover:bg-gray-100'}`}>
                         <ListItemPrefix><UserCircleIcon className="h-5 w-5" /></ListItemPrefix>
                         <Typography className="font-medium">Mi Perfil</Typography>
                     </ListItem>
                 </Link>
 
-                <Link href={route('logout')} method="post" as="button" className="w-full mt-4">
+                <Link href={route('logout')} method="post" as="button" className="w-full mt-4" data-tour="menu-logout">
                     <ListItem className="p-3 rounded-lg text-red-600 hover:bg-red-50 focus:bg-red-50">
                         <ListItemPrefix><PowerIcon className="h-5 w-5 text-red-500" /></ListItemPrefix>
                         <Typography className="font-medium">Cerrar Sesión</Typography>
@@ -325,11 +329,12 @@ export default function AuthenticatedLayout({ header, children }) {
         </>
     );
 
+            
     return (
         <div className="flex h-screen bg-gray-50 overflow-hidden relative">
 
             {/* SIDEBAR ESCRITORIO */}
-            <aside className={`hidden lg:flex fixed inset-y-0 left-0 z-50 w-72 transform bg-white transition-transform duration-300 ease-in-out lg:static lg:translate-x-0 ${isSidebarOpen ? "translate-x-0 shadow-2xl" : "-translate-x-full"}`}>
+            <aside data-tour="sidebar-menu" className={`hidden lg:flex fixed inset-y-0 left-0 z-50 w-72 transform bg-white transition-transform duration-300 ease-in-out lg:static lg:translate-x-0 ${isSidebarOpen ? "translate-x-0 shadow-2xl" : "-translate-x-full"}`}>
                 <Card className="h-full w-full p-4 shadow-none rounded-none border-r border-gray-200 flex flex-col">
                     <div className="mb-4 p-4 flex items-center justify-between">
                         <Typography variant="h5" color="indigo" className="font-bold tracking-tight flex items-center gap-2">
@@ -480,21 +485,21 @@ export default function AuthenticatedLayout({ header, children }) {
             {/* CONTENEDOR PRINCIPAL */}
             <div className="flex-1 flex flex-col w-full h-full overflow-hidden bg-gray-50/50">
                 {page.props.impersonating && (
-    <div className="bg-amber-500 text-white px-4 py-2 flex items-center justify-between text-xs sm:text-sm font-semibold shadow-md z-30 shrink-0">
-        <span>
-            ⚠️ Modo Soporte activo: Estás viendo la cuenta de <strong>{user?.company?.name || user?.name}</strong>.
-        </span>
-        <Button
-            size="sm"
-            color="white"
-            variant="filled"
-            className="text-amber-700 py-1 px-3 text-xs normal-case"
-            onClick={() => router.post(route('impersonate.leave'))}
-        >
-            Volver a Super Admin
-        </Button>
-    </div>
-)}
+                    <div className="bg-amber-500 text-white px-4 py-2 flex items-center justify-between text-xs sm:text-sm font-semibold shadow-md z-30 shrink-0">
+                        <span>
+                            ⚠️ Modo Soporte activo: Estás viendo la cuenta de <strong>{user?.company?.name || user?.name}</strong>.
+                        </span>
+                        <Button
+                            size="sm"
+                            color="white"
+                            variant="filled"
+                            className="text-amber-700 py-1 px-3 text-xs normal-case"
+                            onClick={() => router.post(route('impersonate.leave'))}
+                        >
+                            Volver a Super Admin
+                        </Button>
+                    </div>
+                )}
                 <header className="bg-white shadow-sm border-b border-gray-200 z-10 shrink-0">
                     <div className="px-4 py-4 flex justify-between items-center lg:px-8">
                         <div className="flex items-center gap-4">
@@ -502,9 +507,21 @@ export default function AuthenticatedLayout({ header, children }) {
                         </div>
 
                         <div className="flex items-center gap-4">
+                            {/* BOTÓN DE AYUDA / GUÍA INTERACTIVA */}
+                            {onStartTour && (
+                                <button
+                                    type="button"
+                                    onClick={onStartTour}
+                                    title="Ver guía interactiva"
+                                    className="p-2 rounded-full text-gray-500 hover:text-indigo-600 hover:bg-indigo-50 focus:outline-none transition-colors"
+                                >
+                                    <QuestionMarkCircleIcon className="h-6 w-6" />
+                                </button>
+                            )}
                             {/* BOTÓN Y DROPDOWN DE NOTIFICACIONES */}
                             <div className="relative">
                                 <button
+                                    data-tour="header-notifications"
                                     onClick={() => setIsNotifOpen(!isNotifOpen)}
                                     className="relative p-2 rounded-full text-gray-600 hover:bg-gray-100 focus:outline-none transition-colors"
                                 >
@@ -598,6 +615,7 @@ export default function AuthenticatedLayout({ header, children }) {
 
                     <div className="relative -top-5 flex flex-col items-center justify-center w-16">
                         <button
+                            data-tour="mobile-menu-btn"
                             onClick={() => setIsMobileMenuOpen(true)}
                             className="flex items-center justify-center w-14 h-14 bg-indigo-600 rounded-full shadow-lg shadow-indigo-500/40 text-white ring-4 ring-white focus:outline-none transition-transform active:scale-95"
                         >

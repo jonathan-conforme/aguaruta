@@ -25,7 +25,7 @@ import {
     UserGroupIcon,
 } from '@heroicons/react/24/outline';
 
-export default function Dashboard({
+export default function Dashboard({ 
     kpis = {
         total_companies: 0,
         active_companies: 0,

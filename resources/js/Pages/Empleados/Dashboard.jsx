@@ -10,10 +10,14 @@ import {
     ShoppingBagIcon,
     ArrowPathIcon,
     QrCodeIcon,
-    ChevronRightIcon
+    ChevronRightIcon,
 } from "@heroicons/react/24/outline";
+import { useAppTour } from '@/Hooks/useAppTour';
 
-export default function EmployeeDashboard({ auth, stats }) {
+export default function EmployeeDashboard({ auth, stats, showTripGuide = false }) {
+    
+    const { startTour } = useAppTour({ role: 'empleado', showTripGuide });
+
     const formatCurrency = (value) => {
         const numericValue = typeof value === 'number'
             ? value
@@ -40,7 +44,10 @@ export default function EmployeeDashboard({ auth, stats }) {
     return (
         <AuthenticatedLayout
             user={auth.user}
-            header={<span className="text-lg font-bold text-gray-800 tracking-tight">Modo Repartidor</span>}
+            onStartTour={startTour}
+            header={
+                <span className="text-lg font-bold text-gray-800 tracking-tight">Repartidor</span>
+            }
         >
             <Head title="Mi Jornada en Vivo" />
 
@@ -62,7 +69,11 @@ export default function EmployeeDashboard({ auth, stats }) {
                         </div>
 
                         {/* BOTÓN PRINCIPAL AL TURNO ASIGNADO / POS */}
-                        <Link href={route('repartidor.trips.index')} className="block group">
+                        <Link
+                            href={route('repartidor.trips.index')}
+                            className="block group"
+                            data-tour="ir-turno-pos"
+                        >
                             <div className="bg-indigo-600 group-hover:bg-indigo-700 active:scale-[0.99] transition-all rounded-2xl p-4 sm:p-5 flex items-center justify-between shadow-md">
                                 <div className="flex items-center gap-4">
                                     <div className="p-3 bg-white/15 rounded-xl shrink-0">
@@ -85,7 +96,10 @@ export default function EmployeeDashboard({ auth, stats }) {
                     </div>
 
                     {/* 2. EFECTIVO EN MANO Y GASTOS */}
-                    <div className="lg:col-span-5 bg-white rounded-3xl p-6 border border-gray-100 shadow-sm flex flex-col justify-between space-y-4">
+                    <div
+                        data-tour="resumen-efectivo"
+                        className="lg:col-span-5 bg-white rounded-3xl p-6 border border-gray-100 shadow-sm flex flex-col justify-between space-y-4"
+                    >
                         <div className="flex justify-between items-start border-b border-gray-100 pb-4">
                             <div>
                                 <span className="text-xs font-bold text-gray-400 uppercase tracking-wider block">Efectivo Neto en Mano</span>
@@ -117,14 +131,22 @@ export default function EmployeeDashboard({ auth, stats }) {
                         </div>
 
                         <div className="grid grid-cols-2 gap-3 pt-1">
-                            <Link href={route('repartidor.expenses.create', data.activeTripId)} className="block">
+                            <Link
+                                href={route('repartidor.expenses.create', data.activeTripId)}
+                                className="block"
+                                data-tour="registrar-gasto"
+                            >
                                 <button className="w-full bg-amber-500 hover:bg-amber-600 active:scale-[0.98] text-gray-950 font-bold text-xs py-3 px-3 rounded-2xl shadow-sm transition-all flex items-center justify-center gap-2">
                                     <WrenchScrewdriverIcon className="w-4 h-4 stroke-[2.5]" />
                                     Registrar Gasto
                                 </button>
                             </Link>
 
-                            <Link href={route('repartidor.shifts.close')} className="block">
+                            <Link
+                                href={route('repartidor.shifts.close')}
+                                className="block"
+                                data-tour="cerrar-jornada"
+                            >
                                 <button className="w-full bg-gray-100 hover:bg-gray-200 hover:border-indigo-100 active:scale-[0.98] text-gray-800 font-bold text-xs py-3 px-3 rounded-2xl transition-all flex items-center justify-center gap-2 border border-gray-200">
                                     <ClockIcon className="w-4 h-4 stroke-[2.5]" />
                                     Cerrar Jornada
@@ -139,7 +161,10 @@ export default function EmployeeDashboard({ auth, stats }) {
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
 
                     {/* RESUMEN DE INVENTARIO */}
-                    <div className="lg:col-span-5 bg-white rounded-3xl p-6 border border-gray-100 shadow-sm space-y-4">
+                    <div
+                        data-tour="resumen-envases"
+                        className="lg:col-span-5 bg-white rounded-3xl p-6 border border-gray-100 shadow-sm space-y-4"
+                    >
                         <span className="text-xs font-bold text-gray-400 uppercase tracking-wider block">Resumen de Envases e Inventario</span>
 
                         <div className="grid grid-cols-2 gap-4">
@@ -166,7 +191,10 @@ export default function EmployeeDashboard({ auth, stats }) {
                     </div>
 
                     {/* CONSULTAS RÁPIDAS */}
-                    <div className="lg:col-span-7 bg-white rounded-3xl p-6 border border-gray-100 shadow-sm space-y-4 flex flex-col justify-between">
+                    <div
+                        data-tour="consultas-rapidas"
+                        className="lg:col-span-7 bg-white rounded-3xl p-6 border border-gray-100 shadow-sm space-y-4 flex flex-col justify-between"
+                    >
                         <span className="text-xs font-bold text-gray-400 uppercase tracking-wider block">Consultas Rápidas</span>
 
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

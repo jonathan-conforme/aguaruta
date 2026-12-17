@@ -30,6 +30,7 @@
         "@mui/icons-material": "^9.0.1",
         "@mui/material": "^9.0.1",
         "@tailwindcss/vite": "^4.3.3",
-        "dayjs": "^1.11.20"
+        "dayjs": "^1.11.20",
+        "driver.js": "^1.14.0"
     }
 }

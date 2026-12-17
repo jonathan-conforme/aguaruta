@@ -3,6 +3,7 @@ import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { Head, Link, router } from '@inertiajs/react';
 import { Typography } from "@material-tailwind/react";
 import TripGuideModal from '@/Components/TripGuideModal';
+import { useAppTour } from '@/Hooks/useAppTour';
 import {
     TruckIcon,
     CubeIcon,
@@ -38,7 +39,9 @@ export default function AdminDashboard({
     showTripGuide = false,
     hasRoutes = false,
     hasCustomers = false,
+
 }) {
+    const { startTour } = useAppTour({ role: 'admin', showTripGuide: false });
     const totalRecovered = Object.values(recoveredByProduct).reduce((acc, curr) => acc + curr, 0);
     const [viewMode, setViewMode] = useState('weekly');
     const [hoveredPoint, setHoveredPoint] = useState(null);
@@ -78,6 +81,7 @@ export default function AdminDashboard({
     return (
         <AuthenticatedLayout
             user={auth.user}
+            onStartTour={startTour} // <-- 2. Pasar la función para mostrar el icono '?'
             header={<span className="text-lg font-bold text-slate-800 tracking-tight">Panel Principal</span>}
         >
             <TripGuideModal
@@ -368,11 +372,11 @@ export default function AdminDashboard({
                                                 left: `${(displayPoint.x / 500) * 100}%`,
                                                 top: `${(displayPoint.y / 100) * 100}%`
                                             }}
-                                            className="absolute -translate-x-1/2 -translate-y-9 bg-slate-900 text-white text-[11px] font-bold py-1 px-2.5 rounded-lg shadow-lg flex items-center gap-1.5 z-20 pointer-events-none whitespace-nowrap transition-all duration-150"
+                                            className="absolute -translate-x-1/2 -translate-y-9 bg-indigo-500 text-white text-[11px] font-bold py-1 px-2.5 rounded-lg shadow-lg flex items-center gap-1.5 z-20 pointer-events-none whitespace-nowrap transition-all duration-150"
                                         >
                                             {hoveredPoint && <span className="text-slate-400 text-[10px] font-normal">{hoveredPoint.label}:</span>}
                                             <span className="text-emerald-400 font-extrabold">↗</span>
-                                            <span className="text-black">{formatCurrency(displayPoint.val)}</span>
+                                            <span className="text-white">{formatCurrency(displayPoint.val)}</span>
                                         </div>
                                     );
                                 })()}

@@ -225,6 +225,10 @@ Route::middleware(['auth', 'check.password.changed'])->group(function () {
             Route::get('/reports/sales/download', [ReportController::class, 'downloadSalesReport'])
                 ->name('reports.sales.download');
 
+            //ruta para tour
+            Route::post('/hide-trip-guide', [EmpleadosDashboardController::class, 'hideTripGuide'])
+            ->name('hide-trip-guide');
+
         });
 
 });

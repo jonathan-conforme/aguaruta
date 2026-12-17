@@ -16,14 +16,16 @@ class CuentaCreadaMail extends Mailable
 {
     use Queueable, SerializesModels;
 
-
     public User $user;
+    public string $activationUrl;
+
     /**
      * Create a new message instance.
      */
-    public function __construct(User $user)
+    public function __construct(User $user, string $activationUrl)
     {
-        $this->user =$user;
+        $this->user = $user;
+        $this->activationUrl = $activationUrl;
     }
 
     /**

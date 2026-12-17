@@ -1,24 +1,57 @@
 import React, { useState } from 'react';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { Head, router } from '@inertiajs/react';
-import { Card, Typography, Button, Chip, IconButton, Tooltip } from "@material-tailwind/react";
+import axios from 'axios';
+import {
+    Card,
+    Typography,
+    Button,
+    Chip,
+    IconButton,
+    Tooltip,
+    Input,
+    Select,
+    Option,
+    Dialog,
+    DialogHeader,
+    DialogBody,
+    DialogFooter,
+} from "@material-tailwind/react";
 import Create from './Create';
 import Edit from './Edit';
 import DeleteConfirmModal from '@/Components/DeleteConfirmModal';
-import { PencilIcon, PlusIcon, ArrowRightIcon, ArrowLeftIcon, ClockIcon, ExclamationTriangleIcon, TrashIcon } from "@heroicons/react/24/solid";
+import {
+    PencilIcon,
+    PlusIcon,
+    ArrowRightIcon,
+    ArrowLeftIcon,
+    ClockIcon,
+    ExclamationTriangleIcon,
+    TrashIcon,
+    ArrowPathIcon,
+    EnvelopeIcon,
+    EyeIcon,
+    ArrowRightOnRectangleIcon,
+    MagnifyingGlassIcon,
+} from "@heroicons/react/24/solid";
 
-export default function Index({ auth, companies, availablePlans = [] }) {
+const PLAN_LABELS = {
+    basico: 'Básico',
+    basico_pro: 'Básico Pro',
+    premium: 'Premium',
+    empresarial: 'Empresarial',
+    vip: 'VIP',
+};
 
-    const toggle = (id) => {
-        router.patch(route('companies.toggle', id), {}, {
-            preserveScroll: true,
-            onSuccess: () => {
-                router.reload();
-            }
-        });
-    };
-
-    const TABLE_HEAD = ["Id", "Empresa", "RUC", "Email", "Telefono", "Plan", "Fecha de expiración", "Estado", "Role", "Acciones"];
+export default function Index({
+    auth,
+    companies,
+    availablePlans = [],
+    filters = { search: '', status: 'todas', plan: 'todos' },
+}) {
+    const [search, setSearch] = useState(filters.search || '');
+    const [statusFilter, setStatusFilter] = useState(filters.status || 'todas');
+    const [planFilter, setPlanFilter] = useState(filters.plan || 'todos');
 
     const [isCreateOpen, setIsCreateOpen] = useState(false);
     const [isEditOpen, setIsEditOpen] = useState(false);
@@ -26,15 +59,71 @@ export default function Index({ auth, companies, availablePlans = [] }) {
     const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
     const [companyToDelete, setCompanyToDelete] = useState(null);
     const [processing, setProcessing] = useState(false);
+    const [renewingId, setRenewingId] = useState(null);
+
+    // Modal de Auditoría
+    const [isAuditOpen, setIsAuditOpen] = useState(false);
+    const [auditLoading, setAuditLoading] = useState(false);
+    const [auditData, setAuditData] = useState(null);
+
+    const applyFilters = (overrides = {}) => {
+        router.get(
+            route('companies.index'),
+            {
+                search: overrides.search ?? search,
+                status: overrides.status ?? statusFilter,
+                plan: overrides.plan ?? planFilter,
+            },
+            { preserveState: true, preserveScroll: true }
+        );
+    };
+
+    const handleSearchSubmit = (e) => {
+        e.preventDefault();
+        applyFilters({ search });
+    };
+
+    const toggle = (id) => {
+        router.patch(route('companies.toggle', id), {}, { preserveScroll: true });
+    };
+
+    const handleRenew = (id) => {
+        setRenewingId(id);
+        router.post(
+            route('companies.renew', id),
+            {},
+            {
+                preserveScroll: true,
+                onFinish: () => setRenewingId(null),
+            }
+        );
+    };
+
+    const handleResendActivation = (company) => {
+        router.post(route('companies.resend-activation', company.id), {}, { preserveScroll: true });
+    };
+
+    const handleImpersonate = (company) => {
+        router.post(route('companies.impersonate', company.id));
+    };
+
+    const handleAuditClick = async (company) => {
+        setIsAuditOpen(true);
+        setAuditLoading(true);
+        setAuditData(null);
+        try {
+            const { data } = await axios.get(route('companies.audit', company.id));
+            setAuditData(data);
+        } catch {
+            setAuditData({ error: true });
+        } finally {
+            setAuditLoading(false);
+        }
+    };
 
     const handleEditClick = (company) => {
         setSelectedCompany(company);
         setIsEditOpen(true);
-    };
-
-    const closeDeleteModal = () => {
-        setIsDeleteModalOpen(false);
-        setCompanyToDelete(null);
     };
 
     const handleDeleteClick = (company) => {
@@ -45,16 +134,13 @@ export default function Index({ auth, companies, availablePlans = [] }) {
     const confirmDelete = () => {
         if (!companyToDelete) return;
         setProcessing(true);
-
         router.delete(route('companies.destroy', companyToDelete.id), {
             preserveScroll: true,
             onSuccess: () => {
-                closeDeleteModal();
-                router.reload();
+                setIsDeleteModalOpen(false);
+                setCompanyToDelete(null);
             },
-            onFinish: () => {
-                setProcessing(false);
-            },
+            onFinish: () => setProcessing(false),
         });
     };
 
@@ -68,11 +154,9 @@ export default function Index({ auth, companies, availablePlans = [] }) {
         if (!dateString) {
             return <span className="text-gray-400 text-xs font-semibold italic">Ilimitado</span>;
         }
-
         const expDate = new Date(dateString);
         const today = new Date();
-        const diffTime = expDate.getTime() - today.getTime();
-        const diffDays = Math.ceil(diffTime / (1000 * 3600 * 24));
+        const diffDays = Math.ceil((expDate.getTime() - today.getTime()) / (1000 * 3600 * 24));
         const formattedDate = expDate.toLocaleDateString('es-EC');
 
         if (diffDays < 0) {
@@ -83,8 +167,7 @@ export default function Index({ auth, companies, availablePlans = [] }) {
                 </div>
             );
         }
-
-        if (diffDays <= 15) {
+        if (diffDays <= 7) {
             return (
                 <div className="flex items-center gap-1 text-orange-600 font-bold text-xs">
                     <ClockIcon className="h-3.5 w-3.5 shrink-0" />
@@ -92,7 +175,6 @@ export default function Index({ auth, companies, availablePlans = [] }) {
                 </div>
             );
         }
-
         return <span className="text-gray-800 font-bold text-xs">{formattedDate}</span>;
     };
 
@@ -107,6 +189,8 @@ export default function Index({ auth, companies, availablePlans = [] }) {
         }
     };
 
+    const TABLE_HEAD = ["ID", "Empresa", "RUC / Contacto", "Plan", "Expiración", "Estado", "Acciones"];
+
     return (
         <AuthenticatedLayout
             user={auth.user}
@@ -114,17 +198,16 @@ export default function Index({ auth, companies, availablePlans = [] }) {
         >
             <Head title="Empresas" />
 
-            <div className="py-6 sm:py-12 bg-gray-50/50 min-h-screen">
-                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-
-                    {/* ENCABEZADO RESPONSIVE */}
-                    <div className="mb-6 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+            <div className="py-4 sm:py-6">
+                <div className="max-w-7xl mx-auto space-y-6">
+                    {/* ENCABEZADO */}
+                    <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
                         <div>
                             <Typography variant="h4" color="blue-gray" className="font-bold">
                                 Empresas Registradas
                             </Typography>
                             <Typography variant="small" color="gray" className="font-normal mt-1">
-                                Administra las purificadoras y clientes del sistema.
+                                Administra purificadoras, renovaciones, auditoría legal y soporte técnico.
                             </Typography>
                         </div>
 
@@ -132,16 +215,61 @@ export default function Index({ auth, companies, availablePlans = [] }) {
                             onClick={() => setIsCreateOpen(true)}
                             color="indigo"
                             size="md"
-                            className="flex items-center gap-2 shadow-indigo-100 hover:shadow-indigo-200 transition-all w-full sm:w-auto justify-center"
+                            className="flex items-center gap-2 w-full sm:w-auto justify-center"
                         >
                             <PlusIcon className="h-5 w-5 stroke-2" />
                             Nueva Empresa
                         </Button>
                     </div>
 
-                    {/* MODALES EXTERNOS */}
-                    <Create open={isCreateOpen} onClose={() => setIsCreateOpen(false)} />
+                    {/* BARRA DE BÚSQUEDA Y FILTROS */}
+                    <Card className="p-4 border border-blue-gray-50 shadow-sm">
+                        <form onSubmit={handleSearchSubmit} className="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
+                            <div className="md:col-span-2">
+                                <Input
+                                    label="Buscar por nombre, RUC o correo"
+                                    value={search}
+                                    onChange={(e) => setSearch(e.target.value)}
+                                    icon={<MagnifyingGlassIcon className="h-5 w-5 text-gray-400" />}
+                                    color="indigo"
+                                />
+                            </div>
+                            <div>
+                                <Select
+                                    label="Estado"
+                                    value={statusFilter}
+                                    onChange={(val) => {
+                                        setStatusFilter(val);
+                                        applyFilters({ status: val });
+                                    }}
+                                >
+                                    <Option value="todas">Todas</Option>
+                                    <Option value="activas">Activas</Option>
+                                    <Option value="por_vencer">Por vencer (7 días)</Option>
+                                    <Option value="vencidas">Vencidas</Option>
+                                    <Option value="inactivas">Inactivas</Option>
+                                </Select>
+                            </div>
+                            <div>
+                                <Select
+                                    label="Plan"
+                                    value={planFilter}
+                                    onChange={(val) => {
+                                        setPlanFilter(val);
+                                        applyFilters({ plan: val });
+                                    }}
+                                >
+                                    <Option value="todos">Todos los planes</Option>
+                                    {Object.entries(PLAN_LABELS).map(([key, label]) => (
+                                        <Option key={key} value={key}>{label}</Option>
+                                    ))}
+                                </Select>
+                            </div>
+                        </form>
+                    </Card>
 
+                    {/* MODALES */}
+                    <Create open={isCreateOpen} onClose={() => setIsCreateOpen(false)} />
                     <Edit
                         open={isEditOpen}
                         onClose={() => setIsEditOpen(false)}
@@ -149,113 +277,15 @@ export default function Index({ auth, companies, availablePlans = [] }) {
                         availablePlans={availablePlans}
                     />
 
-                    {/* CONTENEDOR DE TARJETAS (MÓVIL) Y TABLA (ESCRITORIO) */}
+                    {/* TABLA */}
                     <Card className="h-full w-full shadow-md border border-blue-gray-50 bg-white overflow-hidden p-3 sm:p-4">
-
-                        {/* 📱 VISTA MÓVIL ESTILO TARJETAS (IGUAL A LA IMAGEN) */}
-                        <div className="block md:hidden space-y-3">
-                            {companies.data.map((company) => {
-                                const { id, name, ruc_number, email, plan, subscription_ends_at, is_active, phone, users } = company;
-                                const roleName = users?.length > 0 ? users[0].role : 'Sin rol';
-
-                                return (
-                                    <div
-                                        key={id}
-                                        className="bg-gray-50/80 border border-gray-200/80 rounded-2xl p-4 shadow-sm space-y-3"
-                                    >
-                                        {/* SECCIÓN SUPERIOR: NOMBRE Y BOTÓN PRINCIPAL */}
-                                        <div className="flex justify-between items-start gap-2">
-                                            <div className="space-y-0.5">
-                                                <span className="text-[11px] font-medium text-gray-400 block uppercase tracking-wider">
-                                                    Empresa
-                                                </span>
-                                                <Typography variant="h6" color="blue-gray" className="font-bold leading-tight">
-                                                    {name || "-"}
-                                                </Typography>
-                                            </div>
-
-                                            {/* PLAN DESTACADO (ESTILO BOTÓN VIOLETA DE LA IMAGEN) */}
-                                            <div className="w-max">
-                                                <Chip
-                                                    size="sm"
-                                                    variant="gradient"
-                                                    value={plan === 'basico' ? 'Básico' : plan || "Sin plan"}
-                                                    color={getPlanColor(plan)}
-                                                    className="capitalize font-semibold shadow-sm text-[11px]"
-                                                />
-                                            </div>
-                                        </div>
-
-                                        {/* GRID DE 4 COLUMNAS (INFORMACIÓN COMPACTA) */}
-                                        <div className="grid grid-cols-4 gap-2 pt-2 border-t border-gray-200/60 text-left">
-                                            <div>
-                                                <span className="text-[10px] text-gray-400 block font-medium">ID / RUC</span>
-                                                <span className="text-xs font-bold text-gray-800 truncate block">#{id}</span>
-                                                <span className="text-[11px] text-gray-600 block truncate">{ruc_number || "-"}</span>
-                                            </div>
-
-                                            <div>
-                                                <span className="text-[10px] text-gray-400 block font-medium">Contacto</span>
-                                                <span className="text-xs font-bold text-gray-800 truncate block">{phone || "-"}</span>
-                                                <span className="text-[10px] text-gray-500 truncate block">{email || "-"}</span>
-                                            </div>
-
-                                            <div>
-                                                <span className="text-[10px] text-gray-400 block font-medium">Estado</span>
-                                                <button
-                                                    onClick={() => toggle(company.id)}
-                                                    className="inline-block"
-                                                >
-                                                    <span className={`text-xs font-bold ${is_active ? 'text-green-600' : 'text-red-600'}`}>
-                                                        {is_active ? 'Activo' : 'Inactivo'}
-                                                    </span>
-                                                </button>
-                                                <span className="text-[10px] text-gray-500 capitalize block truncate">{roleName}</span>
-                                            </div>
-
-                                            <div>
-                                                <span className="text-[10px] text-gray-400 block font-medium">Expiración</span>
-                                                <div className="mt-0.5">
-                                                    {renderExpirationUX(subscription_ends_at)}
-                                                </div>
-                                            </div>
-                                        </div>
-
-                                        {/* ACCIONES INFERIORES */}
-                                        <div className="flex justify-end items-center gap-2 pt-2 border-t border-gray-200/60">
-                                            <IconButton
-                                                variant="text"
-                                                color="indigo"
-                                                size="sm"
-                                                onClick={() => handleEditClick(company)}
-                                                className="hover:bg-indigo-50 rounded-lg"
-                                            >
-                                                <PencilIcon className="h-4 w-4 text-indigo-600" />
-                                            </IconButton>
-
-                                            <IconButton
-                                                variant="text"
-                                                color="red"
-                                                size="sm"
-                                                onClick={() => handleDeleteClick(company)}
-                                                className="hover:bg-red-50 rounded-lg"
-                                            >
-                                                <TrashIcon className="h-4 w-4 text-red-600" />
-                                            </IconButton>
-                                        </div>
-                                    </div>
-                                );
-                            })}
-                        </div>
-
-                        {/* 💻 VISTA ESCRITORIO (TABLA TRADICIONAL) */}
-                        <div className="hidden md:block overflow-x-auto">
+                        <div className="overflow-x-auto">
                             <table className="w-full min-w-max table-auto text-left">
                                 <thead>
                                     <tr>
                                         {TABLE_HEAD.map((head) => (
-                                            <th key={head} className="border-b border-blue-gray-100 bg-blue-gray-50/50 p-4">
-                                                <Typography variant="small" color="blue-gray" className="font-bold leading-none opacity-70 whitespace-nowrap">
+                                            <th key={head} className="border-b border-blue-gray-100 bg-blue-gray-50/50 p-3.5">
+                                                <Typography variant="small" color="blue-gray" className="font-bold opacity-70">
                                                     {head}
                                                 </Typography>
                                             </th>
@@ -264,84 +294,113 @@ export default function Index({ auth, companies, availablePlans = [] }) {
                                 </thead>
                                 <tbody>
                                     {companies.data.map((company, index) => {
-                                        const { id, name, ruc_number, email, plan, subscription_ends_at, is_active, phone, users } = company;
                                         const isLast = index === companies.data.length - 1;
-                                        const classes = isLast ? "p-4" : "p-4 border-b border-blue-gray-50";
-                                        const roleName = users?.length > 0 ? users[0].role : 'Sin rol';
+                                        const classes = isLast ? "p-3.5" : "p-3.5 border-b border-blue-gray-50";
 
                                         return (
-                                            <tr key={id} className="hover:bg-blue-gray-50/50 transition-colors">
+                                            <tr key={company.id} className="hover:bg-blue-gray-50/50 transition-colors">
                                                 <td className={classes}>
-                                                    <Typography variant="small" color="blue-gray" className="font-normal">
-                                                        {id || "-"}
-                                                    </Typography>
+                                                    <Typography variant="small" color="blue-gray">#{company.id}</Typography>
                                                 </td>
                                                 <td className={classes}>
                                                     <Typography variant="small" color="blue-gray" className="font-bold">
-                                                        {name || "-"}
+                                                        {company.name}
+                                                    </Typography>
+                                                    <Typography variant="small" color="gray" className="text-xs">
+                                                        {company.email || 'Sin correo'}
                                                     </Typography>
                                                 </td>
                                                 <td className={classes}>
-                                                    <Typography variant="small" color="blue-gray" className="font-normal">
-                                                        {ruc_number || "-"}
+                                                    <Typography variant="small" color="blue-gray" className="font-medium">
+                                                        {company.ruc_number || '-'}
+                                                    </Typography>
+                                                    <Typography variant="small" color="gray" className="text-xs">
+                                                        {company.phone || '-'}
                                                     </Typography>
                                                 </td>
                                                 <td className={classes}>
-                                                    <Typography variant="small" color="blue-gray" className="font-normal">
-                                                        {email || "-"}
-                                                    </Typography>
+                                                    <Chip
+                                                        size="sm"
+                                                        variant="gradient"
+                                                        value={PLAN_LABELS[company.plan] || company.plan}
+                                                        color={getPlanColor(company.plan)}
+                                                        className="w-fit font-semibold"
+                                                    />
                                                 </td>
                                                 <td className={classes}>
-                                                    <Typography variant="small" color="blue-gray" className="font-normal whitespace-nowrap">
-                                                        {phone || "-"}
-                                                    </Typography>
-                                                </td>
-                                                <td className={classes}>
-                                                    <div className="w-max">
-                                                        <Chip
-                                                            size="md"
-                                                            variant="gradient"
-                                                            value={plan === 'basico' ? 'Básico' : plan || "Sin plan"}
-                                                            color={getPlanColor(plan)}
-                                                            className="capitalize font-semibold"
-                                                        />
-                                                    </div>
-                                                </td>
-                                                <td className={classes}>
-                                                    {renderExpirationUX(subscription_ends_at)}
+                                                    {renderExpirationUX(company.subscription_ends_at)}
                                                 </td>
                                                 <td className={classes}>
                                                     <div className="flex flex-col items-start gap-1">
                                                         <Chip
                                                             size="sm"
                                                             variant="gradient"
-                                                            value={is_active ? "Activo" : "Inactivo"}
-                                                            color={is_active ? "green" : "red"}
-                                                            className="font-semibold"
+                                                            value={company.is_active ? "Activo" : "Inactivo"}
+                                                            color={company.is_active ? "green" : "red"}
                                                         />
                                                         <button
                                                             onClick={() => toggle(company.id)}
                                                             className="text-xs text-blue-600 hover:underline font-medium"
                                                         >
-                                                            {is_active ? 'Desactivar' : 'Activar'}
+                                                            {company.is_active ? 'Desactivar' : 'Activar'}
                                                         </button>
                                                     </div>
                                                 </td>
                                                 <td className={classes}>
-                                                    <Typography variant="small" color="blue-gray" className="font-normal capitalize whitespace-nowrap">
-                                                        {roleName || "-"}
-                                                    </Typography>
-                                                </td>
-                                                <td className={classes}>
                                                     <div className="flex items-center gap-1">
+                                                        <Tooltip content="Renovar +30 días">
+                                                            <IconButton
+                                                                variant="text"
+                                                                color="green"
+                                                                size="sm"
+                                                                disabled={renewingId === company.id}
+                                                                onClick={() => handleRenew(company.id)}
+                                                            >
+                                                                <ArrowPathIcon className={`h-4 w-4 ${renewingId === company.id ? 'animate-spin' : ''}`} />
+                                                            </IconButton>
+                                                        </Tooltip>
+
+                                                        <Tooltip content="Reenviar enlace de activación">
+                                                            <IconButton
+                                                                variant="text"
+                                                                color="blue"
+                                                                size="sm"
+                                                                onClick={() => handleResendActivation(company)}
+                                                            >
+                                                                <EnvelopeIcon className="h-4 w-4" />
+                                                            </IconButton>
+                                                        </Tooltip>
+
+                                                        <Tooltip content="Detalle y Auditoría">
+                                                            <IconButton
+                                                                variant="text"
+                                                                color="blue-gray"
+                                                                size="sm"
+                                                                onClick={() => handleAuditClick(company)}
+                                                            >
+                                                                <EyeIcon className="h-4 w-4" />
+                                                            </IconButton>
+                                                        </Tooltip>
+
+                                                        <Tooltip content="Entrar como Empresa (Soporte)">
+                                                            <IconButton
+                                                                variant="text"
+                                                                color="amber"
+                                                                size="sm"
+                                                                onClick={() => handleImpersonate(company)}
+                                                            >
+                                                                <ArrowRightOnRectangleIcon className="h-4 w-4" />
+                                                            </IconButton>
+                                                        </Tooltip>
+
                                                         <Tooltip content="Editar Empresa y Plan">
                                                             <IconButton
                                                                 variant="text"
                                                                 color="indigo"
+                                                                size="sm"
                                                                 onClick={() => handleEditClick(company)}
-                                                                className="hover:bg-indigo-50"
                                                             >
-                                                                <PencilIcon className="h-4 w-4 text-indigo-600" />
+                                                                <PencilIcon className="h-4 w-4" />
                                                             </IconButton>
                                                         </Tooltip>
 
@@ -349,10 +408,10 @@ export default function Index({ auth, companies, availablePlans = [] }) {
                                                             <IconButton
                                                                 variant="text"
                                                                 color="red"
+                                                                size="sm"
                                                                 onClick={() => handleDeleteClick(company)}
-                                                                className="hover:bg-red-50"
                                                             >
-                                                                <TrashIcon className="h-4 w-4 text-red-600" />
+                                                                <TrashIcon className="h-4 w-4" />
                                                             </IconButton>
                                                         </Tooltip>
                                                     </div>
@@ -364,29 +423,25 @@ export default function Index({ auth, companies, availablePlans = [] }) {
                             </table>
                         </div>
 
-                        {/* ESTADO VACÍO */}
                         {companies.data.length === 0 && (
-                            <div className="p-6 text-center text-gray-500">
-                                No hay empresas registradas todavía.
+                            <div className="p-8 text-center text-gray-500">
+                                No se encontraron empresas con los filtros seleccionados.
                             </div>
                         )}
 
-                        {/* MODAL DE CONFIRMACIÓN */}
                         <DeleteConfirmModal
                             isOpen={isDeleteModalOpen}
-                            onClose={closeDeleteModal}
+                            onClose={() => setIsDeleteModalOpen(false)}
                             onConfirm={confirmDelete}
                             itemName={`la empresa ${companyToDelete?.name}`}
                             processing={processing}
                         />
 
-                        {/* BARRA DE PAGINACIÓN */}
+                        {/* PAGINACIÓN */}
                         <div className="flex flex-col sm:flex-row items-center justify-between border-t border-blue-gray-50 p-4 gap-4 mt-2">
-                            <Typography variant="small" color="gray" className="font-normal text-center sm:text-left">
-                                Página <strong className="text-blue-gray-900">{companies.current_page}</strong> de{" "}
-                                <strong className="text-blue-gray-900">{companies.last_page}</strong>
+                            <Typography variant="small" color="gray">
+                                Página <strong>{companies.current_page}</strong> de <strong>{companies.last_page}</strong>
                             </Typography>
-
                             <div className="flex gap-2">
                                 <Button
                                     variant="outlined"
@@ -396,9 +451,8 @@ export default function Index({ auth, companies, availablePlans = [] }) {
                                     onClick={() => handlePageChange(companies.prev_page_url)}
                                     disabled={!companies.prev_page_url}
                                 >
-                                    <ArrowLeftIcon strokeWidth={2} className="h-3 w-3" /> <span>Anterior</span>
+                                    <ArrowLeftIcon className="h-3 w-3" /> Anterior
                                 </Button>
-
                                 <Button
                                     variant="outlined"
                                     color="blue-gray"
@@ -407,13 +461,73 @@ export default function Index({ auth, companies, availablePlans = [] }) {
                                     onClick={() => handlePageChange(companies.next_page_url)}
                                     disabled={!companies.next_page_url}
                                 >
-                                    <span>Siguiente</span> <ArrowRightIcon strokeWidth={2} className="h-3 w-3" />
+                                    Siguiente <ArrowRightIcon className="h-3 w-3" />
                                 </Button>
                             </div>
                         </div>
                     </Card>
                 </div>
             </div>
+
+            {/* MODAL DE DETALLE Y AUDITORÍA */}
+            <Dialog open={isAuditOpen} handler={() => setIsAuditOpen(false)} size="md">
+                <DialogHeader>Detalle y Auditoría de Empresa</DialogHeader>
+                <DialogBody divider className="space-y-4">
+                    {auditLoading && <Typography variant="small" color="gray">Cargando información...</Typography>}
+                    {!auditLoading && auditData?.error && (
+                        <Typography variant="small" color="red">No se pudo cargar la auditoría.</Typography>
+                    )}
+                    {!auditLoading && auditData && !auditData.error && (
+                        <>
+                            <div>
+                                <Typography variant="h6" color="blue-gray">{auditData.company.name}</Typography>
+                                <Typography variant="small" color="gray">
+                                    Plan {auditData.company.plan_label} • Vence: {auditData.company.subscription_ends_at}
+                                </Typography>
+                            </div>
+
+                            <div className="grid grid-cols-3 gap-3">
+                                <div className="p-3 bg-gray-50 rounded-xl border text-center">
+                                    <span className="text-xs text-gray-500 block">Empleados</span>
+                                    <span className="text-lg font-bold text-gray-800">
+                                        {auditData.usage.employees.current} / {auditData.usage.employees.limit}
+                                    </span>
+                                </div>
+                                <div className="p-3 bg-gray-50 rounded-xl border text-center">
+                                    <span className="text-xs text-gray-500 block">Clientes</span>
+                                    <span className="text-lg font-bold text-gray-800">
+                                        {auditData.usage.customers.current} / {auditData.usage.customers.limit}
+                                    </span>
+                                </div>
+                                <div className="p-3 bg-gray-50 rounded-xl border text-center">
+                                    <span className="text-xs text-gray-500 block">Rutas</span>
+                                    <span className="text-lg font-bold text-gray-800">
+                                        {auditData.usage.routes.current} / {auditData.usage.routes.limit}
+                                    </span>
+                                </div>
+                            </div>
+
+                            {auditData.admin && (
+                                <div className="p-4 bg-indigo-50/40 rounded-xl border border-indigo-100 space-y-1 text-sm">
+                                    <Typography variant="small" color="indigo" className="font-bold uppercase">
+                                        Auditoría Legal y Acceso
+                                    </Typography>
+                                    <p><strong>Admin:</strong> {auditData.admin.name} ({auditData.admin.email})</p>
+                                    <p><strong>Método de registro:</strong> {auditData.admin.auth_method}</p>
+                                    <p><strong>Cuenta activada:</strong> {auditData.admin.activated ? 'Sí' : 'Pendiente'}</p>
+                                    <p><strong>Fecha aceptación legal:</strong> {auditData.admin.legal_accepted_at}</p>
+                                    <p><strong>IP de aceptación:</strong> {auditData.admin.legal_accepted_ip}</p>
+                                </div>
+                            )}
+                        </>
+                    )}
+                </DialogBody>
+                <DialogFooter>
+                    <Button variant="text" color="blue-gray" onClick={() => setIsAuditOpen(false)}>
+                        Cerrar
+                    </Button>
+                </DialogFooter>
+            </Dialog>
         </AuthenticatedLayout>
     );
 }

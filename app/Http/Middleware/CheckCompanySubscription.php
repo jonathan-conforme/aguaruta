@@ -40,9 +40,12 @@ class CheckCompanySubscription
     }
 
     // Si no tiene empresa → lo dejamos pasar o puedes redirigir
-    if (!$user->company) {
-        abort(403, 'No tienes empresa asignada');
+    if (! $user->company) {
+    if ($user->role === 'admin') {
+        return redirect()->route('onboarding.company.create');
     }
+    abort(403, 'No tienes empresa asignada');
+}
 
     $company = $user->company;
 

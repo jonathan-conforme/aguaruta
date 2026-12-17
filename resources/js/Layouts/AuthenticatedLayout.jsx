@@ -343,8 +343,8 @@ export default function AuthenticatedLayout({ header, children }) {
                         {renderDesktopMenu()}
                     </List>
 
-                    {/* ALERTA DINÁMICA DE PLAN */}
-                    {(() => {
+                    {/* ALERTA DINÁMICA DE PLAN (Oculta para Super Admin) */}
+                    {user?.role !== 'super_admin' && (() => {
                         const planKey = user?.company?.plan || 'basico';
 
                         // Mapeo visual de nombres
@@ -479,6 +479,22 @@ export default function AuthenticatedLayout({ header, children }) {
 
             {/* CONTENEDOR PRINCIPAL */}
             <div className="flex-1 flex flex-col w-full h-full overflow-hidden bg-gray-50/50">
+                {page.props.impersonating && (
+    <div className="bg-amber-500 text-white px-4 py-2 flex items-center justify-between text-xs sm:text-sm font-semibold shadow-md z-30 shrink-0">
+        <span>
+            ⚠️ Modo Soporte activo: Estás viendo la cuenta de <strong>{user?.company?.name || user?.name}</strong>.
+        </span>
+        <Button
+            size="sm"
+            color="white"
+            variant="filled"
+            className="text-amber-700 py-1 px-3 text-xs normal-case"
+            onClick={() => router.post(route('impersonate.leave'))}
+        >
+            Volver a Super Admin
+        </Button>
+    </div>
+)}
                 <header className="bg-white shadow-sm border-b border-gray-200 z-10 shrink-0">
                     <div className="px-4 py-4 flex justify-between items-center lg:px-8">
                         <div className="flex items-center gap-4">

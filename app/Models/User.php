@@ -28,17 +28,19 @@ class User extends Authenticatable
         'company_id',
         'name',
         'email',
+        'google_id',
+        'avatar',
         'password',
-        'company_id',
         'role',
         'is_active',
         'password_changed',
         'accepted_terms_and_privacy',
         'legal_accepted_at',
         'legal_accepted_ip',
-
-
-
+        'activation_token',
+        'activation_expires_at',
+        'email_verified_at',
+        'hide_trip_guide',
     ];
 
     /**
@@ -49,6 +51,7 @@ class User extends Authenticatable
     protected $hidden = [
         'password',
         'remember_token',
+        'activation_token',
     ];
 
     /**
@@ -61,9 +64,12 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
-            'password_changed'           => 'boolean',
+            'is_active' => 'boolean',
+            'password_changed' => 'boolean',
             'accepted_terms_and_privacy' => 'boolean',
-            'legal_accepted_at'          => 'datetime',
+            'legal_accepted_at' => 'datetime',
+            'activation_expires_at' => 'datetime',
+            'hide_trip_guide' => 'boolean',
         ];
     }
 

@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
-import { Head, Link } from '@inertiajs/react';
+import { Head, Link, router } from '@inertiajs/react';
 import { Typography } from "@material-tailwind/react";
+import TripGuideModal from '@/Components/TripGuideModal';
 import {
     TruckIcon,
     CubeIcon,
@@ -33,7 +34,10 @@ export default function AdminDashboard({
     totalCustomers = 0,
     lowStockProducts = 0,
     weeklySalesFlow = [0, 0, 0, 0, 0, 0, 0],
-    monthlySalesFlow = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    monthlySalesFlow = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    showTripGuide = false,
+    hasRoutes = false,
+    hasCustomers = false,
 }) {
     const totalRecovered = Object.values(recoveredByProduct).reduce((acc, curr) => acc + curr, 0);
     const [viewMode, setViewMode] = useState('weekly');
@@ -76,6 +80,12 @@ export default function AdminDashboard({
             user={auth.user}
             header={<span className="text-lg font-bold text-slate-800 tracking-tight">Panel Principal</span>}
         >
+            <TripGuideModal
+                showTripGuide={showTripGuide}
+                hasRoutes={hasRoutes}
+                hasCustomers={hasCustomers}
+                onStartGuide={() => router.visit(route('trips.index'))}
+            />
             <Head title="Admin Dashboard" />
 
             <div className="max-w-7xl mx-auto space-y-6 pb-6">
@@ -470,6 +480,7 @@ export default function AdminDashboard({
                 </div>
 
             </div>
+
         </AuthenticatedLayout>
     );
 }

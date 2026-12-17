@@ -1,11 +1,14 @@
 <?php
 
-namespace App\Http\Controllers\Admin; // Convención: Admin con mayúscula si tu carpeta lo es
+namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use Illuminate\Http\Request;
+use App\Models\Customer;
+use App\Models\DeliveryRoute;
 use App\Services\Admin\AdminDashboardService;
+use Illuminate\Http\Request;
 use Inertia\Inertia;
+use Inertia\Response;
 
 class DashboardController extends Controller
 {
@@ -16,12 +19,27 @@ class DashboardController extends Controller
         $this->adminDashboardService = $adminDashboardService;
     }
 
-  public function index()
+    public function index(Request $request): Response
     {
-        // Obtenemos las estadísticas reales
-        $data = $this->adminDashboardService->getStats(auth()->user()->company_id);
+        $user = $request->user();
+        $company = $user->company;
 
-        // Renderizamos el componente React pasando los datos limpios
-        return Inertia::render('Admin/Dashboard', $data);
+        return Inertia::render('Admin/Dashboard', array_merge(
+            $this->adminDashboardService->getStats($company->id),
+            [
+                'showTripGuide' => ! $user->hide_trip_guide,
+                'hasRoutes' => DeliveryRoute::where('company_id', $company->id)->exists(),
+                'hasCustomers' => Customer::where('company_id', $company->id)->exists(),
+            ]
+        ));
+    }
+
+    public function hideTripGuide(Request $request)
+    {
+        $request->user()->update([
+            'hide_trip_guide' => true,
+        ]);
+
+        return back();
     }
 }

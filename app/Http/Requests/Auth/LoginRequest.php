@@ -3,84 +3,137 @@
 namespace App\Http\Requests\Auth;
 
 use App\Models\Company;
+use App\Models\User;
 use Illuminate\Auth\Events\Lockout;
-use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 class LoginRequest extends FormRequest
 {
-    /**
-     * Determine if the user is authorized to make this request.
-     */
     public function authorize(): bool
     {
         return true;
     }
 
-    /**
-     * Get the validation rules that apply to the request.
-     *
-     * @return array<string, ValidationRule|array<mixed>|string>
-     */
     public function rules(): array
     {
         return [
-            'company_ruc' => ['required', 'string'],
-            'email' => ['required', 'string'],
-            'password' => ['required', 'string'],
-
+            'login_mode'  => ['nullable', 'in:admin,empleado'],
+            'company_ruc' => ['nullable', 'string'],
+            'email'       => ['required', 'string'],
+            'password'    => ['required', 'string'],
         ];
     }
 
-    /**
-     * Attempt to authenticate the request's credentials.
-     *
-     * @throws ValidationException
-     */
     public function authenticate(): void
     {
         $this->ensureIsNotRateLimited();
 
-        // 1. Validar primero que la empresa exista por su RUC
-        $company = Company::where('ruc_number', $this->input('company_ruc'))->first();
+        $mode       = $this->input('login_mode', 'admin');
+        $companyRuc = trim((string) $this->input('company_ruc'));
+        $identifier = trim((string) $this->input('email'));
+        $password   = (string) $this->input('password');
 
-        if (! $company) {
-            RateLimiter::hit($this->throttleKey());
+        // =====================================================================
+        // MODO REPARTIDOR / EMPLEADO (Requiere RUC de Empresa + Cédula/Correo)
+        // =====================================================================
+        if ($mode === 'empleado' || $companyRuc !== '') {
+            if ($companyRuc === '') {
+                throw ValidationException::withMessages([
+                    'company_ruc' => 'Ingresa el RUC de tu distribuidora para continuar.',
+                ]);
+            }
+
+            $company = Company::where('ruc_number', $companyRuc)->first();
+
+            if (! $company) {
+                RateLimiter::hit($this->throttleKey());
+                throw ValidationException::withMessages([
+                    'company_ruc' => 'El RUC ingresado no corresponde a ninguna empresa registrada.',
+                ]);
+            }
+
+            // Busca solo empleados pertenecientes a esa empresa específica
+            $user = User::where('company_id', $company->id)
+                ->where('role', 'empleado')
+                ->where('email', Str::lower($identifier))
+                ->first();
+
+            if (! $user || ! Hash::check($password, $user->password)) {
+                RateLimiter::hit($this->throttleKey());
+                throw ValidationException::withMessages([
+                    'email' => 'La cédula/correo o la contraseña no coinciden en esta empresa.',
+                ]);
+            }
+
+            if (! $user->is_active) {
+                throw ValidationException::withMessages([
+                    'email' => 'Tu cuenta de repartidor está desactivada. Contacta a tu administrador.',
+                ]);
+            }
+
+            Auth::login($user, $this->boolean('remember'));
+            RateLimiter::clear($this->throttleKey());
+            return;
+        }
+
+        // =====================================================================
+        // MODO ADMINISTRADOR (Solo Correo Electrónico y roles admin/super_admin)
+        // =====================================================================
+        if (! filter_var($identifier, FILTER_VALIDATE_EMAIL)) {
             throw ValidationException::withMessages([
-                'company_ruc' => 'El RUC ingresado no corresponde a ninguna empresa en el sistema.',
+                'email' => 'Ingresa un correo electrónico válido. Si eres repartidor, cambia a la pestaña "Repartidor / Empleado".',
             ]);
         }
 
-        // 2. Construimos las credenciales manualmente y forzamos que esté activo
-        $credentials = [
-            'email' => $this->input('email'),
-            'password' => $this->input('password'),
-            'is_active' => true, // Si la base de datos dice false, el login fallará
-            'company_id' => $company->id,
-        ];
+        $candidates = User::where('email', Str::lower($identifier))
+            ->whereIn('role', ['admin', 'super_admin'])
+            ->get();
 
-        // 3. Intentamos el login con nuestro arreglo personalizado
-        if (! Auth::attempt($credentials, $this->boolean('remember'))) {
+        if ($candidates->isEmpty()) {
+            // Verifica si existe como empleado para darle un mensaje claro sin dejarlo entrar aquí
+            $isEmployee = User::where('email', Str::lower($identifier))
+                ->where('role', 'empleado')
+                ->exists();
+
             RateLimiter::hit($this->throttleKey());
 
-            // 3. Devolvemos un mensaje que le aclare que puede estar inactivo
             throw ValidationException::withMessages([
-                'email' => 'Las credenciales no coinciden o tu usuario se encuentra inactivo.',
+                'email' => $isEmployee
+                    ? 'Esta cuenta pertenece a un repartidor. Ingresa desde la pestaña "Repartidor / Empleado" con el RUC de tu empresa.'
+                    : 'Las credenciales ingresadas no son correctas.',
             ]);
         }
 
+        if ($candidates->count() > 1) {
+            throw ValidationException::withMessages([
+                'company_ruc' => 'Tu usuario está asociado a más de una empresa. Ingresa el RUC de la distribuidora.',
+            ]);
+        }
+
+        $user = $candidates->first();
+
+        if (! Hash::check($password, $user->password)) {
+            RateLimiter::hit($this->throttleKey());
+            throw ValidationException::withMessages([
+                'email' => 'Las credenciales ingresadas no son correctas.',
+            ]);
+        }
+
+        if (! $user->is_active) {
+            throw ValidationException::withMessages([
+                'email' => 'Tu cuenta se encuentra desactivada. Contacta con soporte.',
+            ]);
+        }
+
+        Auth::login($user, $this->boolean('remember'));
         RateLimiter::clear($this->throttleKey());
     }
 
-    /**
-     * Ensure the login request is not rate limited.
-     *
-     * @throws ValidationException
-     */
     public function ensureIsNotRateLimited(): void
     {
         if (! RateLimiter::tooManyAttempts($this->throttleKey(), 5)) {
@@ -88,7 +141,6 @@ class LoginRequest extends FormRequest
         }
 
         event(new Lockout($this));
-
         $seconds = RateLimiter::availableIn($this->throttleKey());
 
         throw ValidationException::withMessages([
@@ -99,11 +151,8 @@ class LoginRequest extends FormRequest
         ]);
     }
 
-    /**
-     * Get the rate limiting throttle key for the request.
-     */
     public function throttleKey(): string
     {
-        return Str::transliterate(Str::lower($this->string('email')).'|'.$this->ip());
+        return Str::transliterate(Str::lower($this->string('email')) . '|' . $this->ip());
     }
 }

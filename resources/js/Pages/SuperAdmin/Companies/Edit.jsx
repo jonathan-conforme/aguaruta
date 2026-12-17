@@ -101,7 +101,7 @@ export default function Edit({ open, onClose, company }) {
                             value={data.ruc_number}
                             onChange={(e) => setData('ruc_number', e.target.value)}
                             error={!!errors.ruc_number}
-                            readOnly // Por lo general el RUC no se edita, pero si quieres puedes quitar el disabled
+                           
                         />
                         {errors.ruc_number && <Typography variant="small" color="red">{errors.ruc_number}</Typography>}
                     </div>
